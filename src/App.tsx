@@ -76,9 +76,9 @@ function App() {
                 <div key={`${role.company}-${role.title}-${role.start_date}`} className="contents">
                   <div className="p-2 w-15 h-15 place-content-center sm:w-18 sm:h-18">
                     {logo ? (
-                      <img src={logo} alt={`${role.company} logo`} />
+                      <img src={logo} alt={`${role.company} logo`} className="rounded-xl" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-bold text-sm sm:text-base border border-current/25 rounded">
+                      <div className="w-full h-full flex items-center justify-center font-bold text-sm sm:text-base border border-current/25 rounded-xl">
                         {getInitials(role.company)}
                       </div>
                     )}
@@ -109,9 +109,9 @@ function App() {
                 <div key={`${edu.school}-${edu.degree}`} className="contents">
                   <div className="p-2 w-15 h-15 place-content-center sm:w-18 sm:h-18">
                     {logo ? (
-                      <img src={logo} alt={`${edu.school} logo`} />
+                      <img src={logo} alt={`${edu.school} logo`} className="rounded-xl" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-bold text-sm sm:text-base border border-current/25 rounded">
+                      <div className="w-full h-full flex items-center justify-center font-bold text-sm sm:text-base border border-current/25 rounded-xl">
                         {getInitials(edu.school)}
                       </div>
                     )}
