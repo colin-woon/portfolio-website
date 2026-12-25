@@ -3,6 +3,9 @@ import {
   apuLogo,
   kewdooLogo,
   newswavLogo,
+  alphvLogo,
+  memorieLogo,
+  oumLogo,
   ustWin,
   iotaWin,
   umhackWin,
@@ -20,6 +23,9 @@ export const orgLogoMap: Record<string, string> = {
   apu: apuLogo,
   newswav: newswavLogo,
   kewdoo: kewdooLogo,
+  alphv: alphvLogo,
+  memorie: memorieLogo,
+  oum: oumLogo,
 }
 
 export const hackathonPhotoMap: Record<string, string> = {
