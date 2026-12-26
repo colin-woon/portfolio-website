@@ -215,7 +215,7 @@ function App() {
 
           <div>
             <p className="section-title">Hackathons</p>
-            <div className='flex flex-col sm:grid sm:grid-cols-[1fr_1fr_1fr] gap-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
               {visibleHackathons.map((honor) => {
                 const photo = getHackathonPhoto(honor.asset_key)
                 if (!photo) return null
