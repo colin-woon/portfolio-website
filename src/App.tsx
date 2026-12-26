@@ -82,7 +82,7 @@ function App() {
           hoverFillColor={hoverColor}
         />
     </div>
-    <div className="ml-6 mr-6 sm:max-w-6xl flex flex-col gap-12 pb-20 font-mono">
+    <div className={`ml-6 mr-6 sm:max-w-6xl flex flex-col gap-12 pb-20 font-mono ${route.view !== 'home' ? 'min-w-0 w-full' : ''}`}>
       {route.view === 'blog' ? (
         <BlogList
           posts={allPosts}
