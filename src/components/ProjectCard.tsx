@@ -6,6 +6,11 @@ type CardProps = {
 
 function projectCard({ title, description, link }: CardProps) {
   const handleClick = () => {
+    if (link.startsWith('#/')) {
+      window.location.hash = link;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     window.open(link);
   };
 
