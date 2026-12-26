@@ -82,7 +82,7 @@ function App() {
           hoverFillColor={hoverColor}
         />
     </div>
-    <div className={route.view !== 'home' ? 'w-full max-w-6xl mx-auto px-6 box-border flex flex-col gap-12 pb-20 font-mono min-w-0' : 'ml-6 mr-6 sm:mx-auto sm:max-w-6xl flex flex-col gap-12 pb-20 font-mono'}>
+    <div className="w-full max-w-6xl mx-auto px-6 box-border flex flex-col gap-12 pb-20 font-mono min-w-0">
       {route.view === 'blog' ? (
         <BlogList
           posts={allPosts}
@@ -182,7 +182,7 @@ function App() {
 
           <div>
             <p className="section-title">Skills</p>
-            <div className='flex flex-wrap justify-center gap-2'>
+            <div className='grid grid-cols-7 justify-items-center gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-2'>
               {(profileData.skills?.icons ?? []).map((skill) => {
                 const iconUrl = getSkillIconUrl(skill)
                 if (!iconUrl) return null
