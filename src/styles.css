@@ -1,5 +1,6 @@
 
 @import "tailwindcss";
+@import "highlight.js/styles/github-dark.css";
 @plugin "daisyui" {
    themes: caramellatte --default, luxury --prefersdark;
 }
@@ -39,6 +40,11 @@ body {
   color: inherit;
   /* min-width: 320px;
   min-height: 100vh; */
+}
+
+#root {
+  width: 100%;
+  min-width: 0;
 }
 
 h1 {
