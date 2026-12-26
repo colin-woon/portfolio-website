@@ -12,6 +12,9 @@ import logo42 from './42_logo.png';
 import apuLogo from './apu_logo.png';
 import kewdooLogo from './kewdoo_logo.png';
 import newswavLogo from './newswav_logo.png';
+import alphvLogo from './alphv_logo.png';
+import memorieLogo from './memorie_logo.png';
+import oumLogo from './oum_logo.png';
 import umhackWin from './umhack_win.jpg';
 import vhackWin from './vhack_win.jpg';
 import godamlahWin from './godamlah_win.jpg';
@@ -19,4 +22,4 @@ import hacklabWin from './hacklab_win.jpg';
 import iotaWin from './iota_win.jpg';
 import ustWin from './ust_win.jpg';
 
-export { reactLogo, viteLogo, bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, tailwindLogo, typescriptLogo, logo42, apuLogo, kewdooLogo, newswavLogo, umhackWin, vhackWin, godamlahWin, iotaWin, ustWin, hacklabWin};
+export { reactLogo, viteLogo, bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, tailwindLogo, typescriptLogo, logo42, apuLogo, kewdooLogo, newswavLogo, alphvLogo, memorieLogo, oumLogo, umhackWin, vhackWin, godamlahWin, iotaWin, ustWin, hacklabWin};

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated at build/dev time from profile.yaml SSOT
+src/data/profile.generated.json
