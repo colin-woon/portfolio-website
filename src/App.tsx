@@ -1,6 +1,6 @@
 import { ProjectCard, HackathonCard, MenuDock, SquaresBackground, TypingAnimation, WeatherWidget } from './components'
-import { reactLogo, viteLogo, bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, tailwindLogo, typescriptLogo } from './assets'
-import { getHackathonPhoto, getInitials, getOrgLogo } from './data/assetsMap'
+import { reactLogo, viteLogo, tailwindLogo } from './assets'
+import { getHackathonPhoto, getInitials, getOrgLogo, getSkillIconUrl } from './data/assetsMap'
 import rawProfile from './data/profile.generated.json'
 import type { ProfileData } from './types/profile'
 import { useState } from 'react'
@@ -137,10 +137,20 @@ function App() {
 
       <div>
         <p className="section-title">Skills</p>
-        <div className='flex flex-auto justify-center gap-2'>
-        {[bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, typescriptLogo].map((logo, idx) => (
-          <img key={idx} src={logo} alt="Skill logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-        ))}
+        <div className='flex flex-wrap justify-center gap-2'>
+          {(profileData.skills?.icons ?? []).map((skill) => {
+            const iconUrl = getSkillIconUrl(skill)
+            if (!iconUrl) return null
+            return (
+              <img
+                key={skill.name}
+                src={iconUrl}
+                alt={`${skill.name} logo`}
+                title={skill.name}
+                className="h-8 w-8 sm:w-12 sm:h-12"
+              />
+            )
+          })}
         </div>
       </div>
 
