@@ -8,7 +8,7 @@ interface BlogListProps {
 
 export default function BlogList({ posts, onSelectPost, onGoHome }: BlogListProps) {
   return (
-    <div className="min-w-0 w-full max-w-[calc(100vw-3rem)] sm:max-w-3xl mx-auto pt-8 pb-24 font-mono overflow-x-hidden">
+    <div className="min-w-0 w-full max-w-full sm:max-w-3xl mx-auto pt-8 pb-24 font-mono overflow-x-hidden">
       <div className="mb-10">
         <button
           type="button"

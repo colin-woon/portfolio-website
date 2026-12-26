@@ -13,7 +13,7 @@ interface BlogPostProps {
 
 export default function BlogPost({ post, isDark, onBackToBlog }: BlogPostProps) {
   return (
-    <article className="min-w-0 w-full max-w-[calc(100vw-3rem)] sm:max-w-3xl mx-auto pt-8 pb-28 font-mono overflow-x-hidden">
+    <article className="min-w-0 w-full max-w-full sm:max-w-3xl mx-auto pt-8 pb-28 font-mono overflow-x-hidden">
       <div className="mb-6 text-xs">
         <button
           type="button"
@@ -127,7 +127,7 @@ export default function BlogPost({ post, isDark, onBackToBlog }: BlogPostProps) 
             ),
             table: ({ children }) => (
               <div className="my-5 w-full max-w-full overflow-x-auto rounded-lg border border-base-content/15">
-                <table className="table table-xs sm:table-sm w-full">{children}</table>
+                <table className="table table-xs sm:table-sm w-full [&_td:first-child]:whitespace-nowrap">{children}</table>
               </div>
             ),
             thead: ({ children }) => <thead className="bg-base-200/80">{children}</thead>,
