@@ -1,4 +1,14 @@
 import {
+  bashLogo,
+  cLogo,
+  cppLogo,
+  nextjsLogo,
+  nodejsLogo,
+  pythonLogo,
+  reactLogo,
+  tailwindLogo,
+  typescriptLogo,
+  viteLogo,
   logo42,
   apuLogo,
   kewdooLogo,
@@ -13,6 +23,22 @@ import {
   godamlahWin,
   hacklabWin,
 } from '../assets'
+import type { SkillIconItem } from '../types/profile'
+
+const DEVICON_BASE = 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons'
+
+export const skillIconMap: Record<string, string> = {
+  bash: bashLogo,
+  c: cLogo,
+  cpp: cppLogo,
+  nextjs: nextjsLogo,
+  nodejs: nodejsLogo,
+  python: pythonLogo,
+  react: reactLogo,
+  tailwind: tailwindLogo,
+  typescript: typescriptLogo,
+  vite: viteLogo,
+}
 
 /**
  * Repeatable local asset maps keyed by `asset_key` in profile.yaml.
@@ -45,6 +71,19 @@ export function getOrgLogo(assetKey?: string): string | undefined {
 export function getHackathonPhoto(assetKey?: string): string | undefined {
   if (!assetKey) return undefined
   return hackathonPhotoMap[assetKey]
+}
+
+export function getSkillIconUrl(item: SkillIconItem): string | undefined {
+  if (item.asset_key && skillIconMap[item.asset_key]) {
+    return skillIconMap[item.asset_key]
+  }
+  if (item.icon_url) {
+    return item.icon_url
+  }
+  if (item.devicon) {
+    return `${DEVICON_BASE}/${item.devicon}`
+  }
+  return undefined
 }
 
 export function getInitials(name: string): string {

@@ -82,6 +82,13 @@ export interface HonorItem {
   show_on_portfolio?: boolean
 }
 
+export interface SkillIconItem {
+  name: string
+  asset_key?: string
+  devicon?: string
+  icon_url?: string
+}
+
 export interface ProfileData {
   schema_version: number
   last_updated: string
@@ -91,6 +98,7 @@ export interface ProfileData {
   projects: ProjectItem[]
   honors_and_awards: HonorItem[]
   skills?: {
+    icons?: SkillIconItem[]
     top?: string[]
     data?: string[]
     engineering?: string[]
