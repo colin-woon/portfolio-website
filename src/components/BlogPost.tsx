@@ -13,7 +13,7 @@ interface BlogPostProps {
 
 export default function BlogPost({ post, isDark, onBackToBlog }: BlogPostProps) {
   return (
-    <article className="min-w-0 w-full max-w-full sm:max-w-3xl mx-auto pt-8 pb-28 font-mono overflow-x-hidden">
+    <article className="min-w-0 w-full max-w-full sm:max-w-5xl mx-auto pt-8 pb-28 font-mono overflow-x-hidden">
       <div className="mb-6 text-xs">
         <button
           type="button"
