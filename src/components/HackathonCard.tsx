@@ -1,47 +1,34 @@
-import { cn } from "../lib/utils";
-
 type HackathonCardProps = {
   backgroundImageUrl: string;
   header: string;
   description: string;
-  opacity?: undefined | number;
 };
 
 export default function HackathonCard({
   backgroundImageUrl,
   header,
   description,
-  opacity = 0.9,
-}: HackathonCardProps)  {
+}: HackathonCardProps) {
   return (
-    <div className="max-w w-full group/card">
-      <div
-        className={cn(
-          "cursor-pointer overflow-hidden relative card h-96 rounded-md shadow-xl max-w-sm mx-auto backgroundImage flex flex-col justify-between p-4"
-        )}
-        >
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          backgroundImage: `url(${backgroundImageUrl})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          opacity: opacity, // Only this layer is semi-transparent
-        }}
-      />
-        <div className="absolute w-full h-full top-0 left-0 transition bg-white/40 dark:bg-black/40 duration-300 group-hover/card:bg-white dark:group-hover/card:bg-black opacity-60"></div>
-        <div className="flex flex-row items-center space-x-4 z-10"></div>
-        <div className="text content">
-          <h1 className="font-bold text-xl md:text-2xl text-gray relative z-10">
-            {header}
-          </h1>
-          <p className="font-normal text-lg text-gray relative z-10 my-4">
-            {description}
-          </p>
+    <div className="w-full group/card">
+      <div className="hack-card relative h-90 rounded-[10px] overflow-hidden shadow-xl w-full flex flex-col justify-end p-[18px] bg-[#12100E]">
+        <div
+          className="absolute inset-0 z-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${backgroundImageUrl})` }}
+        />
+        <div
+          className="absolute inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(to top, rgba(8, 7, 6, 0.90) 0%, rgba(8, 7, 6, 0.56) 44%, rgba(8, 7, 6, 0.14) 100%)',
+          }}
+        />
+        <div className="absolute inset-0 z-0 bg-black/0 transition-colors duration-300 group-hover/card:bg-black/35" />
+        <div className="relative z-10">
+          <h3 className="hack-card-title font-bold m-0">{header}</h3>
+          <p className="hack-card-sub font-normal mt-2.5 mb-0">{description}</p>
         </div>
       </div>
     </div>
   );
 }
-
-
