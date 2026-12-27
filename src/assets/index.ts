@@ -21,5 +21,6 @@ import godamlahWin from './godamlah_win.jpg';
 import hacklabWin from './hacklab_win.jpg';
 import iotaWin from './iota_win.jpg';
 import ustWin from './ust_win.jpg';
+import colinStage from './colin_stage.jpg';
 
-export { reactLogo, viteLogo, bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, tailwindLogo, typescriptLogo, logo42, apuLogo, kewdooLogo, newswavLogo, alphvLogo, memorieLogo, oumLogo, umhackWin, vhackWin, godamlahWin, iotaWin, ustWin, hacklabWin};
+export { reactLogo, viteLogo, bashLogo, cLogo, cppLogo, nextjsLogo, nodejsLogo, pythonLogo, tailwindLogo, typescriptLogo, logo42, apuLogo, kewdooLogo, newswavLogo, alphvLogo, memorieLogo, oumLogo, umhackWin, vhackWin, godamlahWin, iotaWin, ustWin, hacklabWin, colinStage };

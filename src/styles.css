@@ -1,74 +1,72 @@
-
 @import "tailwindcss";
 @import "highlight.js/styles/github-dark.css";
 @plugin "daisyui" {
-   themes: caramellatte --default, luxury --prefersdark;
+  themes: caramellatte --default, luxury --prefersdark;
 }
 
 @custom-variant dark (&:where([data-theme=luxury], [data-theme=luxury] *));
 
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: caramellatte luxury;
+  color-scheme: light dark;
   color: var(--color-base-content);
   background-color: var(--color-base-100);
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-a {
-  font-weight: 500;
-  color: inherit;
-  text-decoration: inherit;
-}
-a:hover {
-  color: inherit;
-}
-
-body {
-  margin: 0;
-  display: flex;
-  justify-content: center;
-  color: inherit;
-  /* min-width: 320px;
-  min-height: 100vh; */
+:root[data-theme="luxury"] {
+  color-scheme: dark;
+  --p-surface: #13110F;
+  --p-ink-muted: #9F8559;
+  --p-border: rgba(220, 165, 76, 0.20);
+  --p-pill-bg: rgba(220, 165, 76, 0.09);
+  --p-pill-border: rgba(220, 165, 76, 0.24);
+  --p-spotlight: 220, 165, 76;
+  --pc-frame: rgba(24, 20, 16, 0.88);
+  --pc-frame-edge: rgba(220, 165, 76, 0.24);
+  --pc-frame-highlight: rgba(255, 226, 173, 0.14);
+  --pc-frame-shadow: 0 22px 44px -18px rgba(0, 0, 0, 0.85), 0 6px 16px -8px rgba(0, 0, 0, 0.55);
+  --pc-tile-edge: rgba(220, 165, 76, 0.16);
 }
 
-#root {
-  width: 100%;
-  min-width: 0;
+:root[data-theme="caramellatte"] {
+  color-scheme: light;
+  --p-surface: #FFF9F2;
+  --p-ink-muted: #846247;
+  --p-border: rgba(124, 74, 34, 0.20);
+  --p-pill-bg: rgba(156, 90, 37, 0.08);
+  --p-pill-border: rgba(156, 90, 37, 0.24);
+  --p-spotlight: 156, 90, 37;
+  --pc-frame: rgba(255, 249, 242, 0.94);
+  --pc-frame-edge: rgba(124, 74, 34, 0.20);
+  --pc-frame-highlight: rgba(255, 255, 255, 0.95);
+  --pc-frame-shadow: 0 22px 44px -22px rgba(74, 46, 27, 0.30), 0 6px 16px -10px rgba(74, 46, 27, 0.16);
+  --pc-tile-edge: rgba(124, 74, 34, 0.14);
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
+@layer base {
+  body {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    color: inherit;
+  }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  /* background-color: #1a1a1a; */
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: inherit;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  #root {
+    width: 100%;
+    min-width: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
 }
 
 @theme inline {
@@ -85,6 +83,109 @@ button:focus-visible {
 }
 
 .section-title {
-  @apply text-xl font-bold sm:text-2xl mb-2;
+  @apply text-xl font-bold sm:text-2xl mb-3;
 }
 
+/* ============================================================================
+   MagicBento Spotlight, Border Glow & Click Ripple
+   ============================================================================ */
+.rb-bento-card {
+  position: relative;
+  background: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.rb-bento-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    380px circle at var(--mx, -400px) var(--my, -400px),
+    rgba(var(--p-spotlight), 0.16),
+    transparent 65%
+  );
+  opacity: var(--spot-op, 0);
+  transition: opacity 0.25s ease;
+  z-index: 0;
+}
+
+.rb-bento-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    260px circle at var(--mx, -400px) var(--my, -400px),
+    rgba(var(--p-spotlight), 0.85),
+    transparent 65%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: var(--spot-op, 0);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.rb-bento-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rb-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(var(--p-spotlight), 0.36) 0%,
+    rgba(var(--p-spotlight), 0.10) 45%,
+    transparent 72%
+  );
+  transform: translate(-50%, -50%) scale(0);
+  animation: rbWave 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 3;
+}
+
+@keyframes rbWave {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ============================================================================
+   Hackathon Card Container Query Dynamic Typography (H2 Warm White + Gold)
+   ============================================================================ */
+.hack-card {
+  container-type: inline-size;
+}
+
+.hack-card-title {
+  font-size: clamp(1.1rem, 8.2cqw, 1.55rem);
+  line-height: 1.18;
+  color: #FFFAF0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  overflow-wrap: break-word;
+}
+
+.hack-card-sub {
+  font-size: clamp(0.85rem, 5.4cqw, 1.02rem);
+  line-height: 1.35;
+  color: #F2BE6B;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* ============================================================================
+   LogoLoop Edge Fade
+   ============================================================================ */
+.logo-loop-fade {
+  mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+}
