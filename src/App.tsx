@@ -1,7 +1,15 @@
-import { ProjectCard, HackathonCard, MenuDock, SquaresBackground, TypingAnimation, WeatherWidget } from './components'
+import {
+  HackathonCard,
+  LogoLoop,
+  MenuDock,
+  ProfileCard,
+  ProjectBento,
+  SquaresBackground,
+  WeatherWidget,
+} from './components'
 import BlogList from './components/BlogList'
 import BlogPost from './components/BlogPost'
-import { reactLogo, viteLogo, tailwindLogo } from './assets'
+import { colinStage, reactLogo, viteLogo, tailwindLogo } from './assets'
 import { getHackathonPhoto, getInitials, getOrgLogo, getSkillIconUrl } from './data/assetsMap'
 import { getAllPosts, getPostBySlug } from './lib/blog'
 import rawProfile from './data/profile.generated.json'
@@ -42,8 +50,13 @@ function parseRoute(hash: string): { view: 'home' | 'blog' | 'post'; slug?: stri
 }
 
 function App() {
-  const [theme, setTheme] = useState("luxury")
+  const [theme, setTheme] = useState('luxury')
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
+  const [aboutExpanded, setAboutExpanded] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+  }, [theme])
 
   useEffect(() => {
     const onHashChange = () => {
@@ -58,63 +71,129 @@ function App() {
     window.location.hash = hash
   }
 
-  const isDark = theme === "luxury";
+  const isDark = theme === 'luxury'
 
   // #341C02 dark brown for dark mode, #F6DCC0 light warm for light mode
-  const gridColor = isDark ? '#341C02' : '#F6DCC0';
-  const hoverColor = isDark ? '#222' : '#F1F5F9';
+  const gridColor = isDark ? '#341C02' : '#F6DCC0'
+  const hoverColor = isDark ? '#222' : '#F1F5F9'
 
   const visibleExperience = profileData.experience.filter((item) => item.show_on_portfolio)
   const visibleEducation = profileData.education.filter((item) => item.show_on_portfolio)
   const visibleProjects = profileData.projects.filter((item) => item.show_on_portfolio)
   const visibleHackathons = profileData.honors_and_awards.filter((item) => item.show_on_portfolio)
   const aboutParagraphs = profileData.profile.about.trim().split(/\n\n+/)
+  const visibleAbout = aboutExpanded ? aboutParagraphs : aboutParagraphs.slice(0, 2)
+  const hasMoreAbout = aboutParagraphs.length > 2
   const activePost = route.view === 'post' && route.slug ? getPostBySlug(route.slug) : undefined
 
+  const skillLogos = (profileData.skills?.icons ?? [])
+    .map((skill) => {
+      const src = getSkillIconUrl(skill)
+      return src ? { name: skill.name, src } : null
+    })
+    .filter((item): item is { name: string; src: string } => item !== null)
+
+  const blogSlugByProject: Record<string, string> = {}
+  if (allPosts.some((p) => p.slug === 'brain2-mcp')) {
+    blogSlugByProject['Brain2 — Cross-AI Remote MCP Server'] = 'brain2-mcp'
+  }
+
+  const fullName = `${profileData.profile.first_name} ${profileData.profile.last_name}`.trim()
+  const cardRoleTitle = profileData.profile.headline.split('.')[0]?.trim() || 'Forward Deployed & Product Engineer'
+
   return (
-    <html data-theme={theme}>
-    <div className="fixed inset-0 z-[-1]">
+    <>
+      <div className="fixed inset-0 z-[-1]">
         <SquaresBackground
           speed={0.2}
           squareSize={80}
-          direction='diagonal' // up, down, left, right, diagonal
+          direction="diagonal"
           borderColor={gridColor}
           hoverFillColor={hoverColor}
         />
-    </div>
-    <div className="w-full max-w-6xl mx-auto px-6 box-border flex flex-col gap-12 pb-20 font-mono min-w-0">
-      {route.view === 'blog' ? (
-        <BlogList
-          posts={allPosts}
-          onSelectPost={(slug) => navigate(`#/blog/${slug}`)}
-          onGoHome={() => navigate('#/')}
-        />
-      ) : route.view === 'post' && activePost ? (
-        <BlogPost
-          post={activePost}
-          isDark={isDark}
-          onBackToBlog={() => navigate('#/blog')}
-        />
-      ) : (
-        <>
-          <WeatherWidget />
-          <div className='mt-12 sm:ml-0 sm:mr-0'>
-            <TypingAnimation className='font-bold text-5xl sm:text-8xl mb-2' duration={80}>{`Hi, I'm ${profileData.profile.first_name}👋`}</TypingAnimation>
-            <TypingAnimation className='font-bold text-2xl sm:text-5xl mb-2' duration={50}>{profileData.profile.hero_subtitle || profileData.profile.tagline || profileData.profile.headline}</TypingAnimation>
-          </div>
+      </div>
 
-          <div>
-            <p className="section-title">About Me</p>
-            <div className='flex flex-col gap-3 text-left leading-relaxed sm:text-justify text-xs sm:text-sm'>
-              {aboutParagraphs.map((paragraph, idx) => (
-                <p key={idx} className="whitespace-pre-line">{paragraph}</p>
-              ))}
-            </div>
-          </div>
+      <div className="w-full max-w-6xl mx-auto px-6 box-border flex flex-col gap-12 pb-24 font-mono min-w-0">
+        {route.view === 'blog' ? (
+          <BlogList
+            posts={allPosts}
+            onSelectPost={(slug) => navigate(`#/blog/${slug}`)}
+            onGoHome={() => navigate('#/')}
+          />
+        ) : route.view === 'post' && activePost ? (
+          <BlogPost
+            post={activePost}
+            isDark={isDark}
+            onBackToBlog={() => navigate('#/blog')}
+          />
+        ) : (
+          <>
+            <WeatherWidget />
 
-          <div>
-            <p className="section-title">Work Experience</p>
-              <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2">
+            {/* Hero: Left Copy + Right React Bits ProfileCard (Photo-first on mobile) */}
+            <header className="pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.35fr)_auto] gap-6 md:gap-8 items-center">
+                <div className="min-w-0">
+                  <h1
+                    className="font-bold leading-[1.08] m-0 mb-3"
+                    style={{ fontSize: 'clamp(2.6rem, 6.2vw, 5.2rem)' }}
+                  >
+                    {`Hi, I'm ${profileData.profile.first_name}👋`}
+                  </h1>
+                  <p
+                    className="font-bold leading-[1.3] m-0"
+                    style={{ fontSize: 'clamp(1.25rem, 2.8vw, 2.3rem)' }}
+                  >
+                    {profileData.profile.hero_subtitle ||
+                      profileData.profile.tagline ||
+                      profileData.profile.headline}
+                  </p>
+                </div>
+
+                <div className="order-first md:order-last flex justify-center">
+                  <ProfileCard
+                    avatarUrl={colinStage}
+                    name={fullName}
+                    title={cardRoleTitle}
+                    linkedinUrl={profileData.profile.contact.linkedin}
+                    githubUrl={profileData.profile.contact.github}
+                    tiltStrength={5}
+                    enableMobileTilt
+                  />
+                </div>
+              </div>
+            </header>
+
+            {/* About Me (Expandable: first 2 paragraphs visible by default) */}
+            <section>
+              <p className="section-title">About Me</p>
+              <div
+                id="about-me-content"
+                className="flex flex-col gap-3 text-left leading-relaxed text-xs sm:text-sm"
+              >
+                {visibleAbout.map((paragraph, idx) => (
+                  <p key={idx} className="whitespace-pre-line m-0">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+              {hasMoreAbout && (
+                <button
+                  type="button"
+                  aria-expanded={aboutExpanded}
+                  aria-controls="about-me-content"
+                  onClick={() => setAboutExpanded((prev) => !prev)}
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-80 cursor-pointer bg-transparent border-0 p-0 text-base-content"
+                >
+                  {aboutExpanded ? 'Show less ↑' : 'Read more ↓'}
+                </button>
+              )}
+            </section>
+
+            {/* Work Experience */}
+            <section>
+              <p className="section-title">Work Experience</p>
+              <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2 text-xs sm:text-sm">
                 {visibleExperience.map((role) => {
                   const logo = getOrgLogo(role.asset_key)
                   return (
@@ -130,12 +209,12 @@ function App() {
                       </div>
                       <div className="p-2 sm:flex sm:flex-row sm:justify-between sm:gap-4">
                         <div>
-                          <p className='font-bold'>
+                          <p className="font-bold">
                             {role.company} - {role.title}
                           </p>
                           <p>- {role.portfolio_summary || role.description.split('\n')[0]}</p>
                         </div>
-                        <p className='text-right shrink-0'>
+                        <p className="text-right shrink-0">
                           {formatRange(role.start_date, role.end_date, role.current)}
                         </p>
                       </div>
@@ -143,11 +222,12 @@ function App() {
                   )
                 })}
               </div>
-          </div>
+            </section>
 
-          <div>
-            <p className="section-title">Education</p>
-              <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2">
+            {/* Education */}
+            <section>
+              <p className="section-title">Education</p>
+              <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2 text-xs sm:text-sm">
                 {visibleEducation.map((edu) => {
                   const logo = getOrgLogo(edu.asset_key)
                   return (
@@ -163,14 +243,14 @@ function App() {
                       </div>
                       <div className="p-2 sm:flex sm:flex-row sm:gap-2 sm:justify-between">
                         <div>
-                          <p className='font-bold'>{edu.school}</p>
+                          <p className="font-bold">{edu.school}</p>
                           <p>
                             {edu.degree}
                             {edu.field_of_study ? ` (${edu.field_of_study})` : ''}
                             {edu.grade ? ` · ${edu.grade}` : ''}
                           </p>
                         </div>
-                        <p className='text-right shrink-0'>
+                        <p className="text-right shrink-0">
                           {formatRange(edu.start_date, edu.end_date, edu.current)}
                         </p>
                       </div>
@@ -178,81 +258,74 @@ function App() {
                   )
                 })}
               </div>
-          </div>
+            </section>
 
-          <div>
-            <p className="section-title">Skills</p>
-            <div className='grid grid-cols-7 justify-items-center gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-2'>
-              {(profileData.skills?.icons ?? []).map((skill) => {
-                const iconUrl = getSkillIconUrl(skill)
-                if (!iconUrl) return null
-                return (
-                  <img
-                    key={skill.name}
-                    src={iconUrl}
-                    alt={`${skill.name} logo`}
-                    title={skill.name}
-                    className="h-8 w-8 sm:w-12 sm:h-12"
-                  />
-                )
-              })}
-            </div>
-          </div>
+            {/* Skills — Draggable raw-logo LogoLoop */}
+            <section>
+              <p className="section-title">Skills</p>
+              <LogoLoop items={skillLogos} draggable pauseOnHover ariaLabel="Skills and technologies" />
+            </section>
 
-          <div>
-            <p className="section-title">Projects</p>
-            <div className='flex flex-col sm:grid sm:grid-cols-[1fr_1fr] gap-4'>
-              {visibleProjects.map((project) => (
-                <ProjectCard
-                  key={project.name}
-                  title={project.name}
-                  description={project.description.trim()}
-                  link={project.blog_url || project.repo_url || project.url || profileData.profile.contact.github}
-                />
-              ))}
-            </div>
-          </div>
+            {/* Projects — MagicBento */}
+            <section>
+              <p className="section-title">Projects</p>
+              <ProjectBento
+                projects={visibleProjects}
+                fallbackUrl={profileData.profile.contact.github}
+                blogSlugByProject={blogSlugByProject}
+                onNavigateHash={navigate}
+              />
+            </section>
 
-          <div>
-            <p className="section-title">Hackathons</p>
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-              {visibleHackathons.map((honor) => {
-                const photo = getHackathonPhoto(honor.asset_key)
-                if (!photo) return null
-                return (
-                  <HackathonCard
-                    key={honor.title}
-                    backgroundImageUrl={photo}
-                    header={honor.title}
-                    description={honor.placement || honor.project || honor.issuer}
-                  />
-                )
-              })}
-            </div>
-          </div>
+            {/* Hackathons — H2 Warm White + Gold + Container Query cqw */}
+            <section>
+              <p className="section-title">Hackathons</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {visibleHackathons.map((honor) => {
+                  const photo = getHackathonPhoto(honor.asset_key)
+                  if (!photo) return null
+                  return (
+                    <HackathonCard
+                      key={honor.title}
+                      backgroundImageUrl={photo}
+                      header={honor.title}
+                      description={honor.placement || honor.project || honor.issuer}
+                    />
+                  )
+                })}
+              </div>
+            </section>
 
-          <div>
-            <p className="italic text-center">Built with React + Vite + Tailwind</p>
-            <div className='flex flex-auto mb-2 justify-center gap-2'>
-              <img src={reactLogo} alt="React logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-              <img src={viteLogo} alt="Vite logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-              <img src={tailwindLogo} alt="Tailwind CSS logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-            </div>
-            <p className='italic text-center'>
-              Check out the website code <a href="https://github.com/colin-woon/portfolio-website">here!</a>
-            </p>
-          </div>
-        </>
-      )}
-      <div className="fixed bottom-0 left-6 right-6 flex flex-auto justify-center pb-4 z-50">
-        <MenuDock
-          setTheme={setTheme}
-          onGoHome={() => navigate('#/')}
-          onGoBlog={() => navigate('#/blog')}
-        />
+            {/* Footer */}
+            <footer>
+              <p className="italic text-center">Built with React + Vite + Tailwind</p>
+              <div className="flex flex-auto mb-2 justify-center gap-2">
+                <img src={reactLogo} alt="React logo" className="h-8 w-8 sm:w-12 sm:h-12" />
+                <img src={viteLogo} alt="Vite logo" className="h-8 w-8 sm:w-12 sm:h-12" />
+                <img src={tailwindLogo} alt="Tailwind CSS logo" className="h-8 w-8 sm:w-12 sm:h-12" />
+              </div>
+              <p className="italic text-center">
+                Check out the website code{' '}
+                <a href="https://github.com/colin-woon/portfolio-website" className="underline">
+                  here!
+                </a>
+              </p>
+            </footer>
+          </>
+        )}
       </div>
-    </div>
-    </html>
+
+      {/* Original always-visible fixed bottom MenuDock */}
+      <div className="fixed bottom-0 left-6 right-6 flex justify-center pb-4 z-50 pointer-events-none">
+        <div className="pointer-events-auto">
+          <MenuDock
+            setTheme={setTheme}
+            onGoHome={() => navigate('#/')}
+            onGoBlog={() => navigate('#/blog')}
+          />
+        </div>
+      </div>
+    </>
   )
 }
 

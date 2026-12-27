@@ -1,5 +1,8 @@
 export { default as Hero } from './Hero'
 export { default as ProjectCard } from './ProjectCard'
+export { default as ProjectBento } from './ProjectBento'
+export { default as ProfileCard } from './ProfileCard'
+export { default as LogoLoop } from './LogoLoop'
 export { default as HackathonCard } from './HackathonCard'
 export { default as MenuDock } from './MenuDock'
 export { default as SquaresBackground } from './SquaresBackground'
