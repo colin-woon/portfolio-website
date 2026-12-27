@@ -5,6 +5,7 @@ import {
   ProfileCard,
   ProjectBento,
   SquaresBackground,
+  TypingAnimation,
   WeatherWidget,
 } from './components'
 import BlogList from './components/BlogList'
@@ -100,6 +101,11 @@ function App() {
 
   const fullName = `${profileData.profile.first_name} ${profileData.profile.last_name}`.trim()
   const cardRoleTitle = profileData.profile.headline.split('.')[0]?.trim() || 'Forward Deployed & Product Engineer'
+  const heroGreeting = `Hi, I'm ${profileData.profile.first_name}👋`
+  const heroSubtitle =
+    profileData.profile.hero_subtitle ||
+    profileData.profile.tagline ||
+    profileData.profile.headline
 
   return (
     <>
@@ -134,20 +140,41 @@ function App() {
             <header className="pt-2">
               <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.35fr)_auto] gap-6 md:gap-8 items-center">
                 <div className="min-w-0">
-                  <h1
-                    className="font-bold leading-[1.08] m-0 mb-3"
-                    style={{ fontSize: 'clamp(2.6rem, 6.2vw, 5.2rem)' }}
-                  >
-                    {`Hi, I'm ${profileData.profile.first_name}👋`}
-                  </h1>
-                  <p
-                    className="font-bold leading-[1.3] m-0"
-                    style={{ fontSize: 'clamp(1.25rem, 2.8vw, 2.3rem)' }}
-                  >
-                    {profileData.profile.hero_subtitle ||
-                      profileData.profile.tagline ||
-                      profileData.profile.headline}
-                  </p>
+                  <div className="relative mb-3">
+                    <span
+                      aria-hidden="true"
+                      className="block invisible select-none font-bold leading-[1.08] tracking-[-0.02em]"
+                      style={{ fontSize: 'clamp(2.6rem, 6.2vw, 5.2rem)' }}
+                    >
+                      {heroGreeting}
+                    </span>
+                    <TypingAnimation
+                      as="h1"
+                      className="absolute inset-0 font-bold leading-[1.08] tracking-[-0.02em] m-0"
+                      style={{ fontSize: 'clamp(2.6rem, 6.2vw, 5.2rem)' }}
+                      duration={80}
+                    >
+                      {heroGreeting}
+                    </TypingAnimation>
+                  </div>
+
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="block invisible select-none font-bold leading-[1.3] tracking-[-0.02em]"
+                      style={{ fontSize: 'clamp(1.25rem, 2.8vw, 2.3rem)' }}
+                    >
+                      {heroSubtitle}
+                    </span>
+                    <TypingAnimation
+                      as="p"
+                      className="absolute inset-0 font-bold leading-[1.3] tracking-[-0.02em] m-0"
+                      style={{ fontSize: 'clamp(1.25rem, 2.8vw, 2.3rem)' }}
+                      duration={50}
+                    >
+                      {heroSubtitle}
+                    </TypingAnimation>
+                  </div>
                 </div>
 
                 <div className="order-first md:order-last flex justify-center">
