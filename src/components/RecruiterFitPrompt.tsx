@@ -1,29 +1,83 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { ProfileData } from '../types/profile'
 
-const PROFILE_YAML_URL =
-  'https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml'
-const PORTFOLIO_BLOG_URL = 'https://colin-woon.github.io/portfolio-website/#/blog'
+interface RecruiterFitPromptProps {
+  profileData: ProfileData
+}
 
-const RECRUITER_PROMPT = `Read Colin Woon's structured career profile at:
-${PROFILE_YAML_URL}
-(and optional technical write-ups at ${PORTFOLIO_BLOG_URL})
+const GITHUB_PROFILE_URL = 'https://github.com/colin-woon'
 
-I am hiring for the role below. Evaluate Colin's fit as a skeptical hiring manager using only concrete evidence from his profile:
+function buildRecruiterPrompt(data: ProfileData): string {
+  const { profile, experience, education, projects, honors_and_awards, skills } = data
+  const fullName = `${profile.first_name} ${profile.last_name}`.trim()
+
+  const expLines = experience
+    .filter((e) => e.show_on_portfolio)
+    .map((e) => {
+      const summary = e.portfolio_summary || e.description.split('\n')[0]
+      return `- ${e.company} | ${e.title} (${e.start_date}–${e.current ? 'Present' : e.end_date || ''}): ${summary}`
+    })
+    .join('\n')
+
+  const eduLines = education
+    .filter((e) => e.show_on_portfolio)
+    .map(
+      (e) =>
+        `- ${e.school} — ${e.degree}${e.field_of_study ? ` (${e.field_of_study})` : ''}${e.grade ? `, ${e.grade}` : ''}`
+    )
+    .join('\n')
+
+  const featuredProjects = projects
+    .filter((p) => p.show_on_portfolio || p.featured_on_github)
+    .slice(0, 5)
+    .map((p) => {
+      const firstSentence = p.description.trim().split(/(?<=\.)\s+/)[0] || p.description.trim()
+      const badge = p.award ? ` [${p.award}]` : p.role ? ` [${p.role}]` : ''
+      const stack = (p.stack ?? []).slice(0, 5).join(', ')
+      return `- ${p.name}${badge} (${stack}): ${firstSentence}`
+    })
+    .join('\n')
+
+  const hackathonCount = honors_and_awards.filter((h) => h.show_on_portfolio).length
+  const skillSummary = [
+    ...(skills?.data ?? []).slice(0, 6),
+    ...(skills?.engineering ?? []).slice(0, 8),
+  ].join(', ')
+
+  return `I am hiring for the role below. Evaluate ${fullName}'s fit as a skeptical hiring manager using only the verified profile data below (GitHub: ${GITHUB_PROFILE_URL}):
 
 1. Strongest direct matches — cite specific roles, systems, and measurable outcomes.
-2. Transferable evidence — where adjacent work (e.g., enterprise ERP migrations, 42KL systems projects, hackathons) bridges requirements he hasn't used by exact tool name.
+2. Transferable evidence — where adjacent work bridges requirements he hasn't used by exact tool name.
 3. Honest gaps & 3 interview questions — what is genuinely missing or unproven, and 3 targeted questions to probe those areas in a screen.
+
+--- CANDIDATE PROFILE (${fullName}) ---
+Headline: ${profile.headline}
+Location: ${profile.location.display} (GMT+8)
+Experience:
+${expLines}
+
+Selected Projects:
+${featuredProjects}
+
+Education:
+${eduLines}
+Hackathons: ${hackathonCount} placements (1x Champion, 3x 2nd Place, Top 5 Finalist)
+Core Stack: ${skillSummary}
+--- END PROFILE ---
 
 Job Description:
 [Paste JD here]`
+}
 
-export default function RecruiterFitPrompt() {
+export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptProps) {
   const [copied, setCopied] = useState(false)
   const [geminiHint, setGeminiHint] = useState(false)
 
+  const promptText = useMemo(() => buildRecruiterPrompt(profileData), [profileData])
+
   const copyPrompt = async (): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(RECRUITER_PROMPT)
+      await navigator.clipboard.writeText(promptText)
       return true
     } catch {
       return false
@@ -46,7 +100,7 @@ export default function RecruiterFitPrompt() {
     }
   }
 
-  const encodedPrompt = encodeURIComponent(RECRUITER_PROMPT)
+  const encodedPrompt = encodeURIComponent(promptText)
   const chatGptUrl = `https://chatgpt.com/?q=${encodedPrompt}`
   const claudeUrl = `https://claude.ai/new?q=${encodedPrompt}`
   const geminiUrl = 'https://gemini.google.com/app'
@@ -59,23 +113,23 @@ export default function RecruiterFitPrompt() {
 
       <div className="rounded-xl p-5 sm:p-6 border border-base-content/15 bg-base-200/40 flex flex-col gap-4">
         <p className="m-0 text-xs sm:text-sm leading-relaxed text-pretty text-base-content/90">
-          Hiring for a role? Use this prompt in your AI assistant and paste your job description at
-          the bottom. It reads my live{' '}
+          Hiring for a role? Use this self-contained prompt in your AI assistant and paste your job
+          description at the bottom. My verified experience, metrics, and projects from{' '}
           <a
-            href={PROFILE_YAML_URL}
+            href="https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml"
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             profile.yaml
           </a>{' '}
-          to summarize direct matches, transferable proof, honest gaps, and 3 interview questions.
+          are embedded directly so it works even if web browsing is blocked.
         </p>
 
         <pre
-          className="m-0 p-4 rounded-lg text-xs leading-relaxed whitespace-pre-wrap break-words overflow-x-auto text-base-content/90 bg-base-300/60 border border-base-content/10"
+          className="m-0 p-4 rounded-lg text-xs leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-y-auto text-base-content/90 bg-base-300/60 border border-base-content/10"
         >
-          {RECRUITER_PROMPT}
+          {promptText}
         </pre>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">

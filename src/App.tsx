@@ -386,7 +386,7 @@ function App() {
             </section>
 
             {/* Recruiter AI Role-Fit Prompt */}
-            <RecruiterFitPrompt />
+            <RecruiterFitPrompt profileData={profileData} />
 
             {/* Footer */}
             <footer className="border-t border-base-content/10 pt-8 text-center text-xs sm:text-sm flex flex-col items-center gap-3">
