@@ -34,7 +34,8 @@ function buildCompactFallbackPrompt(data: ProfileData): string {
     .filter((p) => p.show_on_portfolio || p.featured_on_github)
     .slice(0, 5)
     .map((p) => {
-      const firstSentence = p.description.trim().split(/(?<=\.)\s+/)[0] || p.description.trim()
+      const firstSentence =
+        p.description.trim().split(/(?<=\.)\s+(?=[A-Z])/)[0] || p.description.trim()
       const badge = p.award ? ` [${p.award}]` : p.role ? ` [${p.role}]` : ''
       const stack = (p.stack ?? []).slice(0, 5).join(', ')
       return `- ${p.name}${badge} (${stack}): ${firstSentence}`
