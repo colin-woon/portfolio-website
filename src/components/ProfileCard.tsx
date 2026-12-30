@@ -204,10 +204,14 @@ export default function ProfileCard({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Email ${name} in Gmail`}
-              className="inline-flex items-center justify-center gap-1 h-9 px-1.5 rounded-[11px] text-[11px] leading-none font-semibold text-white bg-[#EA4335] hover:bg-[#D93025] shadow-sm hover:-translate-y-px transition-[transform,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex items-center justify-center gap-1 h-9 px-1.5 rounded-[11px] text-[11px] leading-none font-semibold text-[#1F1F1F] bg-white hover:bg-[#F3F4F6] border border-black/10 shadow-sm hover:-translate-y-px transition-[transform,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24" className="block shrink-0" aria-hidden="true">
-                <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
+              <svg width="14" height="14" viewBox="0 0 24 24" className="block shrink-0" aria-hidden="true">
+                <path fill="#4285F4" d="M2 18.5V7.9l4.5 3.4V20H3.5C2.67 20 2 19.33 2 18.5z" />
+                <path fill="#34A853" d="M17.5 20v-8.7L22 7.9v10.6c0 .83-.67 1.5-1.5 1.5h-3z" />
+                <path fill="#FBBC04" d="M17.5 6.8v4.5L22 7.9V6.1c0-1.48-1.69-2.33-2.88-1.44L17.5 6.8z" />
+                <path fill="#EA4335" d="M6.5 11.3V6.8L12 10.9l5.5-4.1v4.5L12 15.4l-5.5-4.1z" />
+                <path fill="#C5221F" d="M2 6.1v1.8l4.5 3.4V6.8L4.88 4.66C3.69 3.77 2 4.62 2 6.1z" />
               </svg>
               <span className="inline-block leading-none translate-y-px">Gmail</span>
             </a>
