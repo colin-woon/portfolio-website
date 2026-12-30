@@ -95,7 +95,10 @@ const WeatherWidget = () => {
     <div className="flex flex-wrap justify-between items-center gap-2 pt-5 text-xs sm:text-base">
       <span>{getMalaysiaDateDisplay()}</span>
       {loading ? (
-        <span className="opacity-60 text-xs">Loading KL weather...</span>
+        <span
+          className="inline-block h-4 w-36 rounded bg-base-200 animate-pulse"
+          aria-label="Loading Kuala Lumpur weather"
+        />
       ) : forecast ? (
         <div className="flex items-center gap-2">
           <span>{icon}</span>
