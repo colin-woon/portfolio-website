@@ -37,15 +37,28 @@ export default function LogoLoop({
   const [isDragging, setIsDragging] = useState(false)
 
   useEffect(() => {
+    const viewport = viewportRef.current
     const track = trackRef.current
-    if (!track || items.length === 0) return
+    const firstSet = firstSetRef.current
+    if (!viewport || !track || !firstSet || items.length === 0) return
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let rafId = 0
+    let isVisible = true
+    let cachedWidth = firstSet.getBoundingClientRect().width
+
+    const ro = new ResizeObserver(() => {
+      cachedWidth = firstSet.getBoundingClientRect().width
+    })
+    ro.observe(firstSet)
 
     const step = () => {
-      const setWidth = firstSetRef.current?.getBoundingClientRect().width ?? 0
-      if (setWidth > 0) {
+      if (!isVisible) {
+        rafId = 0
+        return
+      }
+
+      if (cachedWidth > 0) {
         if (!draggingRef.current) {
           if (Math.abs(velRef.current) > 0.08) {
             offsetRef.current += velRef.current
@@ -58,8 +71,8 @@ export default function LogoLoop({
           }
         }
 
-        while (offsetRef.current <= -setWidth) offsetRef.current += setWidth
-        while (offsetRef.current > 0) offsetRef.current -= setWidth
+        while (offsetRef.current <= -cachedWidth) offsetRef.current += cachedWidth
+        while (offsetRef.current > 0) offsetRef.current -= cachedWidth
 
         track.style.transform = `translate3d(${offsetRef.current.toFixed(2)}px, 0, 0)`
       }
@@ -67,8 +80,27 @@ export default function LogoLoop({
       rafId = requestAnimationFrame(step)
     }
 
-    rafId = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(rafId)
+    const startLoop = () => {
+      if (!rafId) rafId = requestAnimationFrame(step)
+    }
+
+    const io = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting
+      if (isVisible) {
+        startLoop()
+      } else if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    })
+    io.observe(viewport)
+
+    startLoop()
+    return () => {
+      io.disconnect()
+      ro.disconnect()
+      if (rafId) cancelAnimationFrame(rafId)
+    }
   }, [items, speed, pauseOnHover])
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -110,7 +142,7 @@ export default function LogoLoop({
           alt={copyIndex === 0 ? `${item.name} logo` : ''}
           title={item.name}
           draggable={false}
-          className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0 select-none transition-transform duration-200 hover:scale-115"
+          className="size-9 sm:size-10 object-contain shrink-0 select-none transition-transform duration-200 hover:scale-110"
         />
       ))}
     </div>
@@ -135,7 +167,7 @@ export default function LogoLoop({
         draggable ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
       }`}
     >
-      <div ref={trackRef} className="flex items-center w-max will-change-transform">
+      <div ref={trackRef} className="flex items-center w-max">
         {renderSet(0)}
         {renderSet(1)}
         {renderSet(2)}

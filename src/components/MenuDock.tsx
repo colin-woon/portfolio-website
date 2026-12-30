@@ -1,10 +1,20 @@
 interface MenuDockProps {
+  theme: string;
   setTheme: React.Dispatch<React.SetStateAction<string>>;
+  linkedinUrl: string;
+  githubUrl: string;
   onGoHome: () => void;
   onGoBlog: () => void;
 }
 
-export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps) {
+export default function MenuDock({
+  theme,
+  setTheme,
+  linkedinUrl,
+  githubUrl,
+  onGoHome,
+  onGoBlog,
+}: MenuDockProps) {
   const handleScrollTop = () => {
     onGoHome();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -16,7 +26,7 @@ export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps
   };
 
   const menuItemStyle =
-    'flex items-center justify-center w-10 h-10 rounded-full transition duration-150 ease-in-out hover:bg-base-200 cursor-pointer border-0 bg-transparent text-current p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current';
+    'flex items-center justify-center size-10 rounded-full transition-colors duration-150 ease-out hover:bg-base-200 cursor-pointer border-0 bg-transparent text-current p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
   return (
     <nav aria-label="Primary navigation">
@@ -38,7 +48,7 @@ export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps
         </li>
         <li title="LinkedIn">
           <a
-            href="https://www.linkedin.com/in/colin-woon/"
+            href={linkedinUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={menuItemStyle}
@@ -51,7 +61,7 @@ export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps
         </li>
         <li title="GitHub">
           <a
-            href="https://github.com/colin-woon"
+            href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={menuItemStyle}
@@ -66,7 +76,8 @@ export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps
           <button
             type="button"
             onClick={() => setTheme('caramellatte')}
-            className={menuItemStyle}
+            aria-pressed={theme === 'caramellatte'}
+            className={`${menuItemStyle} ${theme === 'caramellatte' ? 'bg-base-200' : ''}`}
             aria-label="Light theme"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-brightness-high-fill" viewBox="0 0 16 16" aria-hidden="true">
@@ -78,7 +89,8 @@ export default function MenuDock({ setTheme, onGoHome, onGoBlog }: MenuDockProps
           <button
             type="button"
             onClick={() => setTheme('luxury')}
-            className={menuItemStyle}
+            aria-pressed={theme === 'luxury'}
+            className={`${menuItemStyle} ${theme === 'luxury' ? 'bg-base-200' : ''}`}
             aria-label="Dark theme"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" className="bi bi-moon-stars-fill" viewBox="0 0 16 16" aria-hidden="true">

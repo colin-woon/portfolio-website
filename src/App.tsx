@@ -109,7 +109,7 @@ function App() {
 
   return (
     <>
-      <div className="fixed inset-0 z-[-1]">
+      <div className="fixed inset-0 -z-10">
         <SquaresBackground
           speed={0.2}
           squareSize={80}
@@ -194,13 +194,13 @@ function App() {
 
             {/* About Me (Expandable: first 2 paragraphs visible by default) */}
             <section>
-              <p className="section-title">About Me</p>
+              <h2 className="section-title text-balance">About Me</h2>
               <div
                 id="about-me-content"
                 className="flex flex-col gap-3 text-left leading-relaxed text-xs sm:text-sm"
               >
                 {visibleAbout.map((paragraph, idx) => (
-                  <p key={idx} className="whitespace-pre-line m-0">
+                  <p key={idx} className="whitespace-pre-line text-pretty m-0">
                     {paragraph}
                   </p>
                 ))}
@@ -211,7 +211,7 @@ function App() {
                   aria-expanded={aboutExpanded}
                   aria-controls="about-me-content"
                   onClick={() => setAboutExpanded((prev) => !prev)}
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-80 cursor-pointer bg-transparent border-0 p-0 text-base-content"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-80 cursor-pointer bg-transparent border-0 p-0 text-base-content rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {aboutExpanded ? 'Show less ↑' : 'Read more ↓'}
                 </button>
@@ -220,13 +220,13 @@ function App() {
 
             {/* Work Experience */}
             <section>
-              <p className="section-title">Work Experience</p>
+              <h2 className="section-title text-balance">Work Experience</h2>
               <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2 text-xs sm:text-sm">
                 {visibleExperience.map((role) => {
                   const logo = getOrgLogo(role.asset_key)
                   return (
                     <div key={`${role.company}-${role.title}-${role.start_date}`} className="contents">
-                      <div className="p-2 w-15 h-15 place-content-center sm:w-18 sm:h-18">
+                      <div className="p-2 size-15 place-content-center sm:size-18">
                         {logo ? (
                           <img src={logo} alt={`${role.company} logo`} className="rounded-xl" />
                         ) : (
@@ -237,12 +237,14 @@ function App() {
                       </div>
                       <div className="p-2 sm:flex sm:flex-row sm:justify-between sm:gap-4">
                         <div>
-                          <p className="font-bold">
+                          <p className="font-bold text-balance">
                             {role.company} - {role.title}
                           </p>
-                          <p>- {role.portfolio_summary || role.description.split('\n')[0]}</p>
+                          <p className="text-pretty">
+                            - {role.portfolio_summary || role.description.split('\n')[0]}
+                          </p>
                         </div>
-                        <p className="text-right shrink-0">
+                        <p className="text-right tabular-nums shrink-0">
                           {formatRange(role.start_date, role.end_date, role.current)}
                         </p>
                       </div>
@@ -254,13 +256,13 @@ function App() {
 
             {/* Education */}
             <section>
-              <p className="section-title">Education</p>
+              <h2 className="section-title text-balance">Education</h2>
               <div className="grid grid-cols-[0.5fr_10.5fr] gap-y-2 text-xs sm:text-sm">
                 {visibleEducation.map((edu) => {
                   const logo = getOrgLogo(edu.asset_key)
                   return (
                     <div key={`${edu.school}-${edu.degree}`} className="contents">
-                      <div className="p-2 w-15 h-15 place-content-center sm:w-18 sm:h-18">
+                      <div className="p-2 size-15 place-content-center sm:size-18">
                         {logo ? (
                           <img src={logo} alt={`${edu.school} logo`} className="rounded-xl" />
                         ) : (
@@ -271,14 +273,14 @@ function App() {
                       </div>
                       <div className="p-2 sm:flex sm:flex-row sm:gap-2 sm:justify-between">
                         <div>
-                          <p className="font-bold">{edu.school}</p>
-                          <p>
+                          <p className="font-bold text-balance">{edu.school}</p>
+                          <p className="text-pretty">
                             {edu.degree}
                             {edu.field_of_study ? ` (${edu.field_of_study})` : ''}
                             {edu.grade ? ` · ${edu.grade}` : ''}
                           </p>
                         </div>
-                        <p className="text-right shrink-0">
+                        <p className="text-right tabular-nums shrink-0">
                           {formatRange(edu.start_date, edu.end_date, edu.current)}
                         </p>
                       </div>
@@ -290,13 +292,13 @@ function App() {
 
             {/* Skills — Draggable raw-logo LogoLoop */}
             <section>
-              <p className="section-title">Skills</p>
+              <h2 className="section-title text-balance">Skills</h2>
               <LogoLoop items={skillLogos} draggable pauseOnHover ariaLabel="Skills and technologies" />
             </section>
 
             {/* Projects — MagicBento */}
             <section>
-              <p className="section-title">Projects</p>
+              <h2 className="section-title text-balance">Projects</h2>
               <ProjectBento
                 projects={visibleProjects}
                 fallbackUrl={profileData.profile.contact.github}
@@ -307,7 +309,7 @@ function App() {
 
             {/* Hackathons — H2 Warm White + Gold + Container Query cqw */}
             <section>
-              <p className="section-title">Hackathons</p>
+              <h2 className="section-title text-balance">Hackathons</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {visibleHackathons.map((honor) => {
                   const photo = getHackathonPhoto(honor.asset_key)
@@ -328,13 +330,18 @@ function App() {
             <footer>
               <p className="italic text-center">Built with React + Vite + Tailwind</p>
               <div className="flex flex-auto mb-2 justify-center gap-2">
-                <img src={reactLogo} alt="React logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-                <img src={viteLogo} alt="Vite logo" className="h-8 w-8 sm:w-12 sm:h-12" />
-                <img src={tailwindLogo} alt="Tailwind CSS logo" className="h-8 w-8 sm:w-12 sm:h-12" />
+                <img src={reactLogo} alt="React logo" className="size-8 sm:size-12" />
+                <img src={viteLogo} alt="Vite logo" className="size-8 sm:size-12" />
+                <img src={tailwindLogo} alt="Tailwind CSS logo" className="size-8 sm:size-12" />
               </div>
               <p className="italic text-center">
                 Check out the website code{' '}
-                <a href="https://github.com/colin-woon/portfolio-website" className="underline">
+                <a
+                  href="https://github.com/colin-woon/portfolio-website"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
                   here!
                 </a>
               </p>
@@ -344,10 +351,13 @@ function App() {
       </div>
 
       {/* Original always-visible fixed bottom MenuDock */}
-      <div className="fixed bottom-0 left-6 right-6 flex justify-center pb-4 z-50 pointer-events-none">
+      <div className="fixed bottom-0 left-6 right-6 flex justify-center pb-[calc(1rem+env(safe-area-inset-bottom))] z-50 pointer-events-none">
         <div className="pointer-events-auto">
           <MenuDock
+            theme={theme}
             setTheme={setTheme}
+            linkedinUrl={profileData.profile.contact.linkedin}
+            githubUrl={profileData.profile.contact.github}
             onGoHome={() => navigate('#/')}
             onGoBlog={() => navigate('#/blog')}
           />
