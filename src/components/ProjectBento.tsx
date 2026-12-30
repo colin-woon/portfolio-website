@@ -136,7 +136,7 @@ export default function ProjectBento({
             <div>
               {metaParts.length > 0 && (
                 <div
-                  className="flex flex-wrap items-center gap-2 text-xs mb-2.5"
+                  className="flex flex-wrap items-center gap-2 text-xs tabular-nums mb-2.5"
                   style={{ color: 'var(--p-ink-muted)' }}
                 >
                   {metaParts.map((part, i) => (
@@ -152,11 +152,11 @@ export default function ProjectBento({
                 </div>
               )}
 
-              <h3 className="text-lg sm:text-xl font-bold m-0 leading-snug text-base-content">
+              <h3 className="text-lg sm:text-xl font-bold m-0 leading-snug text-balance text-base-content">
                 {project.name}
               </h3>
 
-              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-base-content/90 text-left">
+              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-pretty text-base-content/90 text-left">
                 {project.description.trim()}
               </p>
             </div>
@@ -190,7 +190,7 @@ export default function ProjectBento({
                         onNavigateHash(blogHash)
                       }
                     }}
-                    className="underline underline-offset-4 hover:opacity-80 text-base-content"
+                    className="underline underline-offset-4 hover:opacity-80 text-base-content rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   >
                     Read post
                   </a>
@@ -200,7 +200,7 @@ export default function ProjectBento({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="hover:opacity-80"
+                  className="hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   style={{ color: 'var(--p-ink-muted)' }}
                 >
                   GitHub ↗
