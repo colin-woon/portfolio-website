@@ -10,7 +10,7 @@ import {
 } from './components'
 import BlogList from './components/BlogList'
 import BlogPost from './components/BlogPost'
-import { colinStage, reactLogo, viteLogo, tailwindLogo } from './assets'
+import { colinStage } from './assets'
 import { getHackathonPhoto, getInitials, getOrgLogo, getSkillIconUrl } from './data/assetsMap'
 import { getAllPosts, getPostBySlug } from './lib/blog'
 import rawProfile from './data/profile.generated.json'
@@ -53,7 +53,6 @@ function parseRoute(hash: string): { view: 'home' | 'blog' | 'post'; slug?: stri
 function App() {
   const [theme, setTheme] = useState('luxury')
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
-  const [aboutExpanded, setAboutExpanded] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -83,9 +82,25 @@ function App() {
   const visibleProjects = profileData.projects.filter((item) => item.show_on_portfolio)
   const visibleHackathons = profileData.honors_and_awards.filter((item) => item.show_on_portfolio)
   const aboutParagraphs = profileData.profile.about.trim().split(/\n\n+/)
-  const visibleAbout = aboutExpanded ? aboutParagraphs : aboutParagraphs.slice(0, 2)
-  const hasMoreAbout = aboutParagraphs.length > 2
   const activePost = route.view === 'post' && route.slug ? getPostBySlug(route.slug) : undefined
+  const availabilityStatus = profileData.profile.availability?.status
+  const targetRoles = profileData.profile.availability?.target_roles ?? []
+  const contactEmail = profileData.profile.contact.email
+  const gmailComposeUrl = contactEmail
+    ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(contactEmail)}`
+    : ''
+  const skillGroups = [
+    { label: 'Data & ERP', items: profileData.skills?.data ?? [] },
+    { label: 'Engineering', items: profileData.skills?.engineering ?? [] },
+    { label: 'Tools & Infra', items: profileData.skills?.tools ?? [] },
+  ].filter((group) => group.items.length > 0)
+
+  const repoByProjectPrefix = (projectName?: string): string | undefined => {
+    if (!projectName) return undefined
+    const needle = projectName.toLowerCase()
+    const match = profileData.projects.find((p) => p.name.toLowerCase().startsWith(needle))
+    return match?.repo_url || match?.url
+  }
 
   const skillLogos = (profileData.skills?.icons ?? [])
     .map((skill) => {
@@ -176,6 +191,30 @@ function App() {
                       {heroSubtitle}
                     </TypingAnimation>
                   </div>
+
+                  {(availabilityStatus || targetRoles.length > 0) && (
+                    <div className="mt-5 flex flex-col gap-2 text-xs sm:text-sm">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {availabilityStatus && (
+                          <span className="inline-flex items-center gap-2 font-semibold text-base-content">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block size-2 rounded-full bg-emerald-500"
+                            />
+                            {availabilityStatus}
+                          </span>
+                        )}
+                        <span style={{ color: 'var(--p-ink-muted)' }}>
+                          {profileData.profile.location.display} · GMT+8 Remote
+                        </span>
+                      </div>
+                      {targetRoles.length > 0 && (
+                        <p className="m-0 text-xs text-pretty" style={{ color: 'var(--p-ink-muted)' }}>
+                          Target roles: {targetRoles.join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="order-first md:order-last flex justify-center">
@@ -184,6 +223,7 @@ function App() {
                     name={fullName}
                     title={cardRoleTitle}
                     linkedinUrl={profileData.profile.contact.linkedin}
+                    email={contactEmail}
                     githubUrl={profileData.profile.contact.github}
                     tiltStrength={5}
                     enableMobileTilt
@@ -192,30 +232,19 @@ function App() {
               </div>
             </header>
 
-            {/* About Me (Expandable: first 2 paragraphs visible by default) */}
+            {/* About Me */}
             <section>
               <h2 className="section-title text-balance">About Me</h2>
               <div
                 id="about-me-content"
                 className="flex flex-col gap-3 text-left leading-relaxed text-xs sm:text-sm"
               >
-                {visibleAbout.map((paragraph, idx) => (
+                {aboutParagraphs.map((paragraph, idx) => (
                   <p key={idx} className="whitespace-pre-line text-pretty m-0">
                     {paragraph}
                   </p>
                 ))}
               </div>
-              {hasMoreAbout && (
-                <button
-                  type="button"
-                  aria-expanded={aboutExpanded}
-                  aria-controls="about-me-content"
-                  onClick={() => setAboutExpanded((prev) => !prev)}
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold underline underline-offset-4 hover:opacity-80 cursor-pointer bg-transparent border-0 p-0 text-base-content rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  {aboutExpanded ? 'Show less ↑' : 'Read more ↓'}
-                </button>
-              )}
             </section>
 
             {/* Work Experience */}
@@ -290,10 +319,38 @@ function App() {
               </div>
             </section>
 
-            {/* Skills — Draggable raw-logo LogoLoop */}
+            {/* Skills — Draggable raw-logo LogoLoop + scannable text groups */}
             <section>
               <h2 className="section-title text-balance">Skills</h2>
               <LogoLoop items={skillLogos} draggable pauseOnHover ariaLabel="Skills and technologies" />
+              {skillGroups.length > 0 && (
+                <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+                  {skillGroups.map((group) => (
+                    <div
+                      key={group.label}
+                      className="rounded-xl p-4 border border-base-content/10 bg-base-200/40"
+                    >
+                      <h3 className="text-xs font-bold uppercase tracking-wider m-0 mb-2.5 text-base-content">
+                        {group.label}
+                      </h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {group.items.map((skill) => (
+                          <span
+                            key={skill}
+                            className="px-2 py-0.5 rounded-full text-xs text-base-content"
+                            style={{
+                              background: 'var(--p-pill-bg)',
+                              border: '1px solid var(--p-pill-border)',
+                            }}
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Projects — MagicBento */}
@@ -320,6 +377,7 @@ function App() {
                       backgroundImageUrl={photo}
                       header={honor.title}
                       description={honor.placement || honor.project || honor.issuer}
+                      href={repoByProjectPrefix(honor.project)}
                     />
                   )
                 })}
@@ -327,22 +385,59 @@ function App() {
             </section>
 
             {/* Footer */}
-            <footer>
-              <p className="italic text-center">Built with React + Vite + Tailwind</p>
-              <div className="flex flex-auto mb-2 justify-center gap-2">
-                <img src={reactLogo} alt="React logo" className="size-8 sm:size-12" />
-                <img src={viteLogo} alt="Vite logo" className="size-8 sm:size-12" />
-                <img src={tailwindLogo} alt="Tailwind CSS logo" className="size-8 sm:size-12" />
+            <footer className="border-t border-base-content/10 pt-8 text-center text-xs sm:text-sm flex flex-col items-center gap-3">
+              {availabilityStatus && (
+                <p className="m-0 font-semibold text-base-content">
+                  {availabilityStatus} · {profileData.profile.location.display}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                {contactEmail && (
+                  <a
+                    href={gmailComposeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    {contactEmail}
+                  </a>
+                )}
+                <a
+                  href={profileData.profile.contact.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  LinkedIn ↗
+                </a>
+                <a
+                  href={profileData.profile.contact.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  GitHub ↗
+                </a>
+                <a
+                  href="#/blog"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    navigate('#/blog')
+                  }}
+                  className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  Technical Writing
+                </a>
               </div>
-              <p className="italic text-center">
-                Check out the website code{' '}
+              <p className="m-0 text-xs" style={{ color: 'var(--p-ink-muted)' }}>
+                Source code on{' '}
                 <a
                   href="https://github.com/colin-woon/portfolio-website"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="underline underline-offset-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  here!
+                  GitHub
                 </a>
               </p>
             </footer>

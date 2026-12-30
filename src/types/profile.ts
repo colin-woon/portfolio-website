@@ -19,6 +19,10 @@ export interface ProfileCore {
     country: string
     display: string
   }
+  availability?: {
+    status?: string
+    target_roles?: string[]
+  }
   contact: ProfileContact
   about: string
 }
