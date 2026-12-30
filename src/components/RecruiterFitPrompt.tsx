@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react'
+import rawProfileYaml from '../data/profile.generated.yaml?raw'
 import type { ProfileData } from '../types/profile'
 
 interface RecruiterFitPromptProps {
   profileData: ProfileData
 }
 
+const PROFILE_YAML_URL =
+  'https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml'
 const GITHUB_PROFILE_URL = 'https://github.com/colin-woon'
 
-function buildRecruiterPrompt(data: ProfileData): string {
+function buildCompactFallbackPrompt(data: ProfileData): string {
   const { profile, experience, education, projects, honors_and_awards, skills } = data
   const fullName = `${profile.first_name} ${profile.last_name}`.trim()
 
@@ -44,13 +47,18 @@ function buildRecruiterPrompt(data: ProfileData): string {
     ...(skills?.engineering ?? []).slice(0, 8),
   ].join(', ')
 
-  return `I am hiring for the role below. Evaluate ${fullName}'s fit as a skeptical hiring manager using only the verified profile data below (GitHub: ${GITHUB_PROFILE_URL}):
+  return `I am hiring for the role below. Read ${fullName}'s full career profile at:
+${PROFILE_YAML_URL}
+(GitHub: ${GITHUB_PROFILE_URL})
+If your browsing tool cannot fetch the URL above, use the verified profile summary embedded below instead.
+
+Evaluate ${fullName}'s fit as a skeptical hiring manager using only concrete evidence:
 
 1. Strongest direct matches — cite specific roles, systems, and measurable outcomes.
 2. Transferable evidence — where adjacent work bridges requirements he hasn't used by exact tool name.
 3. Honest gaps & 3 interview questions — what is genuinely missing or unproven, and 3 targeted questions to probe those areas in a screen.
 
---- CANDIDATE PROFILE (${fullName}) ---
+--- FALLBACK PROFILE SUMMARY (${fullName}) ---
 Headline: ${profile.headline}
 Location: ${profile.location.display} (GMT+8)
 Experience:
@@ -63,7 +71,22 @@ Education:
 ${eduLines}
 Hackathons: ${hackathonCount} placements (1x Champion, 3x 2nd Place, Top 5 Finalist)
 Core Stack: ${skillSummary}
---- END PROFILE ---
+--- END SUMMARY ---
+
+Job Description:
+[Paste JD here]`
+}
+
+function buildFullYamlPrompt(fullName: string): string {
+  return `I am hiring for the role below. Evaluate ${fullName}'s fit as a skeptical hiring manager using only the full verified profile.yaml embedded below (GitHub: ${GITHUB_PROFILE_URL}):
+
+1. Strongest direct matches — cite specific roles, systems, and measurable outcomes.
+2. Transferable evidence — where adjacent work bridges requirements he hasn't used by exact tool name.
+3. Honest gaps & 3 interview questions — what is genuinely missing or unproven, and 3 targeted questions to probe those areas in a screen.
+
+--- FULL PROFILE.YAML (${fullName}) ---
+${rawProfileYaml.trim()}
+--- END PROFILE.YAML ---
 
 Job Description:
 [Paste JD here]`
@@ -73,11 +96,13 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
   const [copied, setCopied] = useState(false)
   const [geminiHint, setGeminiHint] = useState(false)
 
-  const promptText = useMemo(() => buildRecruiterPrompt(profileData), [profileData])
+  const fullName = `${profileData.profile.first_name} ${profileData.profile.last_name}`.trim()
+  const urlPrompt = useMemo(() => buildCompactFallbackPrompt(profileData), [profileData])
+  const fullYamlPrompt = useMemo(() => buildFullYamlPrompt(fullName), [fullName])
 
-  const copyPrompt = async (): Promise<boolean> => {
+  const copyText = async (text: string): Promise<boolean> => {
     try {
-      await navigator.clipboard.writeText(promptText)
+      await navigator.clipboard.writeText(text)
       return true
     } catch {
       return false
@@ -85,7 +110,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
   }
 
   const handleCopy = async () => {
-    const ok = await copyPrompt()
+    const ok = await copyText(fullYamlPrompt)
     if (ok) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
@@ -93,16 +118,16 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
   }
 
   const handleOpenGemini = async () => {
-    const ok = await copyPrompt()
+    const ok = await copyText(fullYamlPrompt)
     if (ok) {
       setGeminiHint(true)
       window.setTimeout(() => setGeminiHint(false), 3500)
     }
   }
 
-  const encodedPrompt = encodeURIComponent(promptText)
-  const chatGptUrl = `https://chatgpt.com/?q=${encodedPrompt}`
-  const claudeUrl = `https://claude.ai/new?q=${encodedPrompt}`
+  const encodedUrlPrompt = encodeURIComponent(urlPrompt)
+  const chatGptUrl = `https://chatgpt.com/?q=${encodedUrlPrompt}`
+  const claudeUrl = `https://claude.ai/new?q=${encodedUrlPrompt}`
   const geminiUrl = 'https://gemini.google.com/app'
 
   return (
@@ -113,23 +138,24 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
 
       <div className="rounded-xl p-5 sm:p-6 border border-base-content/15 bg-base-200/40 flex flex-col gap-4">
         <p className="m-0 text-xs sm:text-sm leading-relaxed text-pretty text-base-content/90">
-          Hiring for a role? Use this self-contained prompt in your AI assistant and paste your job
-          description at the bottom. My verified experience, metrics, and projects from{' '}
+          Hiring for a role? Use this prompt in your AI assistant and paste your job description at
+          the bottom. ChatGPT and Claude fetch my live{' '}
           <a
-            href="https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml"
+            href={PROFILE_YAML_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="underline underline-offset-4 hover:opacity-80 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             profile.yaml
           </a>{' '}
-          are embedded directly so it works even if web browsing is blocked.
+          (with an embedded fallback), while Copy Prompt and Gemini copy the complete 1:1{' '}
+          <code className="text-xs">profile.yaml</code> straight to your clipboard.
         </p>
 
         <pre
           className="m-0 p-4 rounded-lg text-xs leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-y-auto text-base-content/90 bg-base-300/60 border border-base-content/10"
         >
-          {promptText}
+          {urlPrompt}
         </pre>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
@@ -138,7 +164,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-base-content text-base-100 hover:opacity-90 transition-opacity duration-150 cursor-pointer border-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            {copied ? 'Copied prompt ✓' : 'Copy prompt'}
+            {copied ? 'Copied full prompt ✓' : 'Copy full prompt'}
           </button>
 
           <a
@@ -180,7 +206,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleOpenGemini}
-            aria-label="Copy prompt and open Gemini"
+            aria-label="Copy full profile.yaml prompt and open Gemini"
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-base-content hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={{
               background: 'var(--p-pill-bg)',
@@ -206,7 +232,8 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
 
         {geminiHint && (
           <p className="m-0 text-xs" style={{ color: 'var(--p-ink-muted)' }}>
-            Prompt copied to clipboard — paste it in Gemini and add your job description.
+            Full 1:1 profile.yaml prompt copied to clipboard — paste it in Gemini and add your job
+            description.
           </p>
         )}
       </div>

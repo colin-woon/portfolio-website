@@ -25,3 +25,4 @@ dist-ssr
 
 # Generated at build/dev time from profile.yaml SSOT
 src/data/profile.generated.json
+src/data/profile.generated.yaml
