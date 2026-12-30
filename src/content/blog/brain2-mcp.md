@@ -1,211 +1,118 @@
 ---
-title: "brain2: Building a Cross-AI Remote MCP Memory Server on Cloudflare Workers"
-subtitle: "One plain-markdown second brain shared across Claude, ChatGPT, and Gemini — backed by Cloudflare D1 (SQLite FTS5), GitHub OAuth, and one-way Git commit backups."
-date: "2026-12-21"
-tags: ["MCP", "Cloudflare Workers", "D1 / SQLite", "TypeScript", "System Design"]
+title: "How I Built a $0, 24/7 Private Memory Layer Across Every AI I Use"
+subtitle: "A plain-markdown MCP filesystem on Cloudflare Workers, D1 FTS5, GitHub OAuth 2.0, and one-way Git commit backups."
+date: "2026-12-30"
+tags: ["MCP", "Cloudflare Workers", "D1 / SQLite", "OAuth 2.0", "System Design"]
 repoUrl: "https://github.com/colin-woon/brain2"
 ---
 
-My second brain for every AI I use. **brain2** is a remote [MCP](https://modelcontextprotocol.io/) server on Cloudflare Workers that Claude, ChatGPT, Gemini, and any other MCP client can connect to. They all read and write the same set of markdown notes about me, so what I tell one AI, the others know too.
+Most developers I know pay for one AI plan at a time and switch between Claude, ChatGPT, Gemini, and IDE agents whenever a better model or cheaper tier comes out. Every switch leaves your context stuck in the old app.
 
-> Deliberately simple: plain markdown files + SQLite FTS5 full-text search instead of over-engineering with vector embeddings or background LLM extraction.
+I got tired of re-explaining my background, projects, and constraints from scratch every week. In December 2026, I built [brain2](https://github.com/colin-woon/brain2), a remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server on Cloudflare Workers. It turns a plain Markdown folder tree into one private memory shared by every AI client I use.
 
-- **Plain markdown files**, addressed by path: `/profile.md`, `/people/sam.md`, `/projects/brain2.md`.
-- **The AI decides** what to save and where. The server is simple storage plus search: no embeddings, no auto-categorizing.
-- **Cloudflare D1** is the source of truth: strongly consistent, with full-text search (SQLite FTS5).
-- **Every change is backed up** as a readable commit in a private GitHub repo.
-- **Single user.** Sign-in is through GitHub OAuth, and only one GitHub login may use the tools.
+I set four hard constraints up front:
 
-## Architecture
+1. **$0/month for the memory layer.** No extra SaaS subscription, no VPS bill, and no laptop tunnel that dies when I close the lid.
+2. **24/7 remote access.** Works on mobile and web clients, not just a local desktop IDE.
+3. **Private by default.** GitHub OAuth 2.0 with a single-user allowlist.
+4. **Plain Markdown I own.** Every edit mirrors as a readable Git commit to a private repository.
 
-```mermaid
-flowchart LR
-    subgraph Clients["AI clients"]
-        C1[Claude]
-        C2[ChatGPT]
-        C3[Gemini / others]
-    end
+## How a request moves through brain2
 
-    subgraph Worker["Cloudflare Worker: brain2"]
-        OAuth["OAuthProvider<br/>/authorize /token /register"]
-        MCP["McpServer at /mcp<br/>memory tools + login allowlist"]
-        Sync["Backup sync<br/>src/memory/sync.ts"]
-        Cron(["Cron, every 15 min"])
-    end
+Step through one live request captured from my MCP Inspector session: the initial unauthenticated `401` probe, the silent 440 ms GitHub OAuth bounce, D1 FTS5, and the async `waitUntil` GitHub mirror.
 
-    GH["GitHub OAuth<br/>(sign-in only)"]
-    KV[("KV: OAUTH_KV<br/>tokens, client approvals")]
-    D1[("D1: brain2<br/>memories, FTS index,<br/>change notes, sync state")]
-    Repo[("Private repo<br/>brain2-memory")]
-
-    Clients -- "MCP over HTTP + OAuth token" --> OAuth
-    OAuth --> MCP
-    OAuth <--> GH
-    OAuth <--> KV
-    MCP <--> D1
-    MCP -- "waitUntil after each change<br/>or sync_backup" --> Sync
-    Cron --> Sync
-    Sync <--> D1
-    Sync -- "Contents API commits<br/>(fine-grained token)" --> Repo
+```diagram
+id: brain2-flow
 ```
 
-The backup is a **one-way mirror** (`D1 → GitHub`). AIs never read from GitHub, and edits made directly in the backup repo are overwritten by D1.
+## Four trade-offs I made
 
-### How a change flows
+### 1. Cloudflare D1 + async GitHub mirror (over GitHub-only, KV, or R2)
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant AI as AI client
-    participant T as Memory tool
-    participant D1 as D1
-    participant S as Sync
-    participant GH as brain2-memory repo
+Writing straight to the GitHub Contents API on every tool call sounds simpler until you actually use it. There is no full-text search across fresh edits, and every write pays GitHub's round-trip latency and SHA-conflict handling up front.
 
-    AI->>T: edit_memory(path, old_str, new_str, if_version, change_note)
-    T->>T: check login allowlist, path, change_note
-    T->>D1: one batch: update the file if the version matches,<br/>save the change notes
-    alt version changed since the AI read it
-        D1-->>T: no row updated
-        T-->>AI: conflict, with the current content and version
-    else saved
-        T-->>AI: Updated (now version N)
-        T-)S: waitUntil: sync this path (after the response)
-        S->>D1: take the path's sync lock
-        S->>D1: read notes, then current content
-        S->>GH: PUT contents: "docs: update <path>" + note bullets
-        GH-->>S: new blob sha
-        S->>D1: store sha, mark synced, clear those notes, release lock
-    end
-    Note over S,GH: If GitHub fails, the file is marked failed.<br/>The cron pass or sync_backup retries it.
+Cloudflare KV has a different problem: eventual consistency (around 60 seconds globally) and a 1-write-per-second limit per key. If I tell Claude a fact and open ChatGPT ten seconds later, I want strong consistency. R2 has no querying or search for small text notes.
+
+So D1 (SQLite) is the source of truth, and GitHub is a one-way backup mirror (`D1 → GitHub`).
+
+- Tool calls write to D1 and return immediately. In my live MCP Inspector trace, `list_memories` took 404 ms end-to-end and `tools/list` took 49 ms.
+- After the response returns, `ctx.waitUntil(syncFileSafely(...))` takes a per-path lock in D1, reads any queued `change_note` bullets, and pushes one Conventional Commit (`docs: update profile.md`) to my private `brain2-memory` repo.
+- If GitHub returns a 500 or times out, D1 marks the row `sync_status = 'failed'`, and a 15-minute Cron Trigger (`syncAll`) retries it.
+
+```diagram
+id: brain2-timings
 ```
 
-Several quick edits to one file before a sync land in one commit, with one bullet per change.
+The catch is that edits made directly inside the backup GitHub repo never sync back. D1 overwrites them on the next write. I treat GitHub strictly as an audit log and cloneable backup, never as an editor.
 
-### Sign-in
+### 2. Eight file verbs + FTS5 (over a 21-tool Vector/RAG database)
 
-```mermaid
-sequenceDiagram
-    participant AI as AI client
-    participant W as brain2 Worker
-    participant GH as GitHub
+Plenty of Cloudflare memory MCP servers take the opposite route. `second-brain-cloudflare`, for example, exposes 21 specialized tools (`remember`, `recall`, `brief`, `link`, `set_status`, and more) backed by Vectorize embeddings and database rows.
 
-    AI->>W: connect to /mcp (no token)
-    W-->>AI: 401 + OAuth metadata
-    AI->>W: /register, then /authorize
-    W->>AI: approval page
-    AI->>GH: sign in with GitHub (scope read:user)
-    GH->>W: /callback with code
-    W->>GH: exchange code, read the user's login
-    W-->>AI: auth code, then /token gives an access token<br/>bound to MCP_RESOURCE, login stored in its props
-    AI->>W: MCP calls with the token
-```
+I kept brain2 as plain storage plus keyword search:
 
-Any GitHub user can finish sign-in, but every memory tool checks the login against `ALLOWED_LOGIN` in `src/memory/tools.ts` and refuses everyone else.
-
-## Tools
-
-| Tool | What it does |
+| Tool | Purpose |
 | --- | --- |
-| `list_memories` | Lists saved files (path, size, last update) under a prefix. AIs call it first. |
-| `read_memory` | Reads one file or up to 20, with each file's `version`. |
-| `write_memory` | Creates or replaces a whole file. |
-| `edit_memory` | Replaces one exact passage in a file. |
-| `append_memory` | Adds text to the end of a file. |
-| `delete_memory` | Deletes a file. |
-| `search_memories` | Full-text search over paths and content, with snippets. |
-| `sync_backup` | Backs up pending changes now and reports the backup status. |
+| `list_memories` | Lists saved paths, sizes, and timestamps under a prefix. AIs call this first. |
+| `read_memory` | Reads one file or up to 20 at once, returning each file's `version`. |
+| `write_memory` | Creates or replaces a file. |
+| `edit_memory` | Replaces one exact passage (cheaper than rewriting whole files). |
+| `append_memory` | Appends text on a new line. |
+| `delete_memory` | Hard-deletes from D1 and queues a GitHub removal. |
+| `search_memories` | SQLite FTS5 full-text search over paths and content with snippets. |
+| `sync_backup` | Runs one manual backup pass or reports pending/failed sync counts. |
 
-- Changes take `if_version` (the version the AI last read). If another AI changed the file since, the change is rejected and the current content comes back so the AI can merge and retry.
-- Changes take a required `change_note`, such as `change age to 31`. It becomes a bullet in the backup commit.
-- Errors come back as readable messages the AI can act on, not stack traces.
-- On connect, the server sends instructions telling every client how to use the memory.
+There are no embeddings, no background LLM fact-extractor, and no chunk store. Every write takes an `if_version` optimistic concurrency check. If two parallel calls race on the same file, D1 rejects the stale write and returns the current Markdown and version so the AI can merge and retry.
 
-## Data model
+I ran into this guard in production when an agent sent two parallel `edit_memory` calls to `/health/fitness.md` at `if_version: 3`. The first bumped the file to version 4. The second got rejected with version 4's content and retried without losing a line.
 
-```mermaid
-erDiagram
-    memories {
-        TEXT path PK "e.g. /people/sam.md"
-        TEXT content "markdown, up to ~100 KB"
-        TEXT created_at
-        TEXT updated_at
-        INTEGER version "optimistic concurrency"
-        TEXT synced_sha "GitHub blob sha"
-        TEXT sync_status "pending, synced or failed"
-        TEXT sync_attempted_at
-    }
-    memories_fts {
-        TEXT path
-        TEXT content "FTS5, kept in step by triggers"
-    }
-    change_notes {
-        INTEGER id PK
-        TEXT path
-        TEXT note "one commit bullet"
-        TEXT created_at
-    }
-    pending_deletes {
-        TEXT path PK
-        TEXT sha
-        TEXT deleted_at
-        TEXT attempted_at
-    }
-    sync_locks {
-        TEXT path PK
-        TEXT token
-        INTEGER expires_at
-    }
-    memories ||--|| memories_fts : "indexed as"
-    memories ||--o{ change_notes : "not yet committed"
-    memories ||--o| sync_locks : "while syncing"
+### 3. GitHub OAuth 2.0 + hard allowlist (over a static Bearer token)
+
+Static Bearer tokens (`Authorization: Bearer secret`) are fast to build, but remote mobile and web AI clients expect OAuth 2.0 discovery (`/.well-known/oauth-protected-resource`, `/register`, `/authorize`, `/token`).
+
+Brain2 uses `@cloudflare/workers-oauth-provider` with GitHub OAuth (`scope: read:user`). One detail confused me until I traced it in DevTools: the Worker plays two OAuth roles at once.
+
+1. It acts as the OAuth server for MCP clients, rendering my Cloudflare consent page at `/authorize` and storing AES-GCM encrypted session props in Cloudflare KV.
+2. It acts as an OAuth client to GitHub, redirecting to `github.com/login/oauth/authorize` and exchanging the one-time `code` server-to-server to read the GitHub username.
+
+OAuth only proves someone owns a real GitHub account (authentication). Every tool handler in `src/memory/tools.ts` checks `props?.login` against `ALLOWED_LOGIN` and rejects everyone else before touching D1 (authorization).
+
+```diagram
+id: brain2-guardrails
 ```
 
-`pending_deletes` holds files deleted in D1 whose removal still has to reach GitHub.
+### 4. Folder-first conventions + topic-scoped `_skill.md`
 
-## The backup repo
+An unstructured memory folder quickly turns into one bloated note or scattered files that AIs miss. Because brain2 is just a Markdown filesystem, I added two zero-code conventions:
 
-Each change becomes one commit in the private `brain2-memory` repo. The repo has the same file layout as the memory, minus the leading `/`. Commits read like this:
+- **Root `/_index.md` and `/profile.md`.** A leading underscore sorts `/_index.md` to the top of `list_memories` because ASCII `_` comes before lowercase `a–z`. It tells any AI client, including mobile apps with no local skills, to read `/profile.md` first and check for topic skills.
+- **Co-located `_skill.md` files inside topic folders.** Instead of a separate `/skills/` directory, `/career/_skill.md` holds my career strategy rules and `/health/_skill.md` holds my fitness and nutrition coaching rules. When an AI enters `/career/` or `/health/`, it loads the domain rules from the same folder.
 
-```text
-docs: update people/sam.md
+## Why not just use Google Drive?
 
-* add Sam's birthday
-* change role to team lead
-```
+Both ChatGPT and Claude's native Google Drive connectors support writing files now, and you can store plain `.md` files in a free 15 GB burner Gmail account. Here is why I still skipped Drive:
 
-The subject is `docs: add`, `docs: update`, or `docs: remove` plus the path. Clone the repo to browse the history; local edits there are not synced back.
+1. **Inconsistent cross-AI editing.** Claude's native Drive connector restricts modifying or moving arbitrary pre-existing files it did not create itself, which breaks shared editing across multiple AI apps. Running one remote MCP server gives me the exact same 8-tool contract and `_skill.md` rules across Claude, ChatGPT, Gemini, and IDE agents.
+2. **Rough backend if self-wrapped.** Wrapping the Google Drive API in my own MCP server runs into Google OAuth Testing-mode refresh tokens expiring every 7 days without app verification, eventually consistent `fullText` search indexing after fresh writes, and full-file re-uploads for small text edits.
+3. **Expiring revisions instead of Git history.** For non-Google files like `.md`, Drive caps revision history and drops older unpinned versions after 30 days, with no commit messages or `git diff`. Brain2 gives me a private Git repo I can `git clone` anytime.
 
-## How I structure my memory
+If you want a zero-code mobile file browser and 15 GB of free storage for PDFs, screenshots, and voice memos, a burner Google Drive is the better choice. Brain2 is only for a programmable, Git-backed text filesystem.
 
-brain2 enforces path rules but no folder layout or schema. Leaving everything unstructured tends to produce either one bloated note or scattered files that AIs miss, so I use a few lightweight conventions:
+## Limitations and free-tier numbers
 
-```text
-/profile.md                        Entry point, AI rules, and an index of all files
-/people/sam.md                     One small file per subject under shallow folders
-/projects/brain2.md                Standalone project note
-/projects/trip/handoff-2026-06.md  Subfolder for an ongoing, multi-session effort
-/topics/cooking-overview.md        Short synthesis pointing to deeper notes
-/topics/cooking-recipes.md         Heavier reference note, loaded only when needed
-```
+- **Plain text only (max ~100 KB per file).** Path validation enforces lowercase `.md` paths (`[a-z0-9-_/.]`). There is no binary storage for screenshots, PDFs, or audio. Adding Cloudflare R2 (10 GB free, $0 egress) is straightforward later, though R2 requires a credit card on file to activate.
+- **500 MB per-database D1 free cap.** Cloudflare's D1 free tier caps individual databases at 500 MB (5 GB total across up to 10 DBs), with 5M row reads/day and 100K row writes/day. As of late December 2026, my 30 Markdown files use ~120 KB (~0.02% of the cap). Even with FTS5 index overhead, that leaves room for tens of thousands of notes and matches GitHub's recommended `< 1 GB` repo size.
+- **Keyword search, not semantic search.** FTS5 is fast and deterministic, but it will not match synonyms unless the words appear in the path, YAML frontmatter, or body. At 30–200 files, folder browsing plus FTS5 is enough; at thousands of unorganized notes, hybrid vector search would make more sense.
+- **One commit per file change.** Rapid edits to the same file before a sync collapse into one commit, and GitHub Free has no commit-count limit on private repos, but bulk reorganizations still produce a chatty commit log.
 
-- **One root entry point (`/profile.md`) with a file index.** It holds baseline context, communication preferences, and a one-line summary of every other file.
-- **Shallow domain folders and small single-subject files.** Keeps `read_memory` light on tokens, `edit_memory` targeted, and prefix listing or search scoped.
-- **Short YAML frontmatter (`name` and `description`).** Gives FTS5 high-signal keywords to match before an AI even reads the body.
-- **Overview + detail splits for dense topics.** Keeps large reference files out of context unless a conversation actually needs them.
-- **Dated snapshots and handoffs.** Stops stale figures or plans from silently carrying across clients.
+## Where the code lives
 
-## Run your own
+Five files cover the request lifecycle:
 
-You need a Cloudflare account and a GitHub account:
+- `src/index.ts` (65 lines): OAuth routing, server `INSTRUCTIONS`, `waitUntil` hook, and the 15-minute Cron handler.
+- `src/github-handler.ts`: Consent page and GitHub OAuth redirect/callback flow.
+- `src/memory/tools.ts`: `ALLOWED_LOGIN` guard and Zod schemas for all 8 tools.
+- `src/memory/store.ts`: D1 queries, `if_version` optimistic locking, and FTS5 search.
+- `src/memory/sync.ts`: Per-path D1 locks, `change_note` commit formatting, and GitHub Contents API mirroring.
 
-```bash
-npx wrangler kv namespace create OAUTH_KV
-npx wrangler d1 create brain2
-
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-npx wrangler secret put COOKIE_ENCRYPTION_KEY
-```
-
-Set `MCP_RESOURCE`, `GITHUB_BACKUP_REPO` in `wrangler.jsonc`, and `ALLOWED_LOGIN` in `src/memory/tools.ts`, then deploy with `npx wrangler deploy`.
+Setup instructions and migrations are in the [brain2 repository](https://github.com/colin-woon/brain2).

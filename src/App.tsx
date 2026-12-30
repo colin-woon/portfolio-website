@@ -129,6 +129,7 @@ function App() {
         ) : route.view === 'post' && activePost ? (
           <BlogPost
             post={activePost}
+            authorName={fullName}
             isDark={isDark}
             onBackToBlog={() => navigate('#/blog')}
           />
