@@ -16,6 +16,7 @@ import { load as parseYaml } from 'js-yaml'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '..')
 const outPath = path.join(repoRoot, 'src', 'data', 'profile.generated.json')
+const rawOutPath = path.join(repoRoot, 'src', 'data', 'profile.generated.yaml')
 
 const DEFAULT_RAW_URL =
   'https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml'
@@ -52,7 +53,9 @@ async function main() {
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true })
   fs.writeFileSync(outPath, JSON.stringify(parsed, null, 2) + '\n', 'utf8')
+  fs.writeFileSync(rawOutPath, rawYaml, 'utf8')
   console.log(`[sync-profile] Wrote ${path.relative(repoRoot, outPath)}`)
+  console.log(`[sync-profile] Wrote ${path.relative(repoRoot, rawOutPath)}`)
 }
 
 main().catch((err) => {
