@@ -10,80 +10,31 @@ const PROFILE_YAML_URL =
   'https://raw.githubusercontent.com/colin-woon/colin-woon/main/profile.yaml'
 const GITHUB_PROFILE_URL = 'https://github.com/colin-woon'
 
-function buildCompactFallbackPrompt(data: ProfileData): string {
-  const { profile, experience, education, projects, honors_and_awards, skills } = data
-  const fullName = `${profile.first_name} ${profile.last_name}`.trim()
-
-  const expLines = experience
-    .filter((e) => e.show_on_portfolio)
-    .map((e) => {
-      const summary = e.portfolio_summary || e.description.split('\n')[0]
-      return `- ${e.company} | ${e.title} (${e.start_date}–${e.current ? 'Present' : e.end_date || ''}): ${summary}`
-    })
-    .join('\n')
-
-  const eduLines = education
-    .filter((e) => e.show_on_portfolio)
-    .map(
-      (e) =>
-        `- ${e.school} — ${e.degree}${e.field_of_study ? ` (${e.field_of_study})` : ''}${e.grade ? `, ${e.grade}` : ''}`
-    )
-    .join('\n')
-
-  const featuredProjects = projects
-    .filter((p) => p.show_on_portfolio || p.featured_on_github)
-    .slice(0, 5)
-    .map((p) => {
-      const firstSentence =
-        p.description.trim().split(/(?<=\.)\s+(?=[A-Z])/)[0] || p.description.trim()
-      const badge = p.award ? ` [${p.award}]` : p.role ? ` [${p.role}]` : ''
-      const stack = (p.stack ?? []).slice(0, 5).join(', ')
-      return `- ${p.name}${badge} (${stack}): ${firstSentence}`
-    })
-    .join('\n')
-
-  const hackathonCount = honors_and_awards.filter((h) => h.show_on_portfolio).length
-  const skillSummary = [
-    ...(skills?.data ?? []).slice(0, 6),
-    ...(skills?.engineering ?? []).slice(0, 8),
-  ].join(', ')
-
-  return `I am hiring for the role below. Read ${fullName}'s full career profile at:
-${PROFILE_YAML_URL}
-(GitHub: ${GITHUB_PROFILE_URL})
-If your browsing tool cannot fetch the URL above, use the verified profile summary embedded below instead.
-
-Evaluate ${fullName}'s fit as a skeptical hiring manager using only concrete evidence:
+const EVALUATION_RUBRIC = `Evaluate {{NAME}}'s fit as a calibrated hiring manager evaluating a hybrid technical-business candidate with a non-traditional background, using only concrete evidence. Weight recent enterprise data, operations, product, and AI work most heavily; treat systems and hackathon builds as supporting technical depth rather than a sign of wanting pure backend coding:
 
 1. Strongest direct matches — cite specific roles, systems, and measurable outcomes.
-2. Transferable evidence — where adjacent work bridges requirements he hasn't used by exact tool name.
-3. Honest gaps & 3 interview questions — what is genuinely missing or unproven, and 3 targeted questions to probe those areas in a screen.
+2. Transferable evidence — where adjacent work across business operations, enterprise data, and engineering bridges requirements he hasn't used by exact tool name.
+3. 3 areas to probe in a 30-minute screen — where to test depth or ramp-up speed in conversation.`
 
---- FALLBACK PROFILE SUMMARY (${fullName}) ---
-Headline: ${profile.headline}
-Location: ${profile.location.display} (GMT+8)
-Experience:
-${expLines}
+function buildUrlPrompt(fullName: string): string {
+  const rubric = EVALUATION_RUBRIC.replace('{{NAME}}', fullName)
 
-Selected Projects:
-${featuredProjects}
+  return `I am hiring for the role below. Read ${fullName}'s complete 1:1 career profile at:
+${PROFILE_YAML_URL}
+(GitHub: ${GITHUB_PROFILE_URL})
 
-Education:
-${eduLines}
-Hackathons: ${hackathonCount} placements (1x Champion, 3x 2nd Place, Top 5 Finalist)
-Core Stack: ${skillSummary}
---- END SUMMARY ---
+${rubric}
 
 Job Description:
 [Paste JD here]`
 }
 
 function buildFullYamlPrompt(fullName: string): string {
-  return `I am hiring for the role below. Evaluate ${fullName}'s fit as a skeptical hiring manager using only the full verified profile.yaml embedded below (GitHub: ${GITHUB_PROFILE_URL}):
+  const rubric = EVALUATION_RUBRIC.replace('{{NAME}}', fullName)
 
-1. Strongest direct matches — cite specific roles, systems, and measurable outcomes.
-2. Transferable evidence — where adjacent work bridges requirements he hasn't used by exact tool name.
-3. Honest gaps & 3 interview questions — what is genuinely missing or unproven, and 3 targeted questions to probe those areas in a screen.
+  return `I am hiring for the role below. ${rubric}
+
+Use only the complete 1:1 profile.yaml embedded below (GitHub: ${GITHUB_PROFILE_URL}):
 
 --- FULL PROFILE.YAML (${fullName}) ---
 ${rawProfileYaml.trim()}
@@ -95,10 +46,11 @@ Job Description:
 
 export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptProps) {
   const [copied, setCopied] = useState(false)
-  const [geminiHint, setGeminiHint] = useState(false)
+  const [clipboardHint, setClipboardHint] = useState<string | null>(null)
+  const [showPreview, setShowPreview] = useState(false)
 
   const fullName = `${profileData.profile.first_name} ${profileData.profile.last_name}`.trim()
-  const urlPrompt = useMemo(() => buildCompactFallbackPrompt(profileData), [profileData])
+  const urlPrompt = useMemo(() => buildUrlPrompt(fullName), [fullName])
   const fullYamlPrompt = useMemo(() => buildFullYamlPrompt(fullName), [fullName])
 
   const copyText = async (text: string): Promise<boolean> => {
@@ -118,11 +70,15 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
     }
   }
 
-  const handleOpenGemini = async () => {
+  const handleOpenAssistant = (assistantName: string) => async () => {
     const ok = await copyText(fullYamlPrompt)
     if (ok) {
-      setGeminiHint(true)
-      window.setTimeout(() => setGeminiHint(false), 3500)
+      setClipboardHint(
+        assistantName === 'Gemini'
+          ? 'Complete 1:1 profile.yaml prompt copied to clipboard — paste it in Gemini and add your job description.'
+          : `Opened ${assistantName} with the live profile.yaml URL (complete 1:1 prompt also copied to clipboard if you prefer to paste it directly).`
+      )
+      window.setTimeout(() => setClipboardHint(null), 4000)
     }
   }
 
@@ -140,7 +96,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
       <div className="rounded-xl p-5 sm:p-6 border border-base-content/15 bg-base-200/40 flex flex-col gap-4">
         <p className="m-0 text-xs sm:text-sm leading-relaxed text-pretty text-base-content/90">
           Hiring for a role? Use this prompt in your AI assistant and paste your job description at
-          the bottom. ChatGPT and Claude fetch my live{' '}
+          the bottom. Every button uses the complete 1:1{' '}
           <a
             href={PROFILE_YAML_URL}
             target="_blank"
@@ -149,15 +105,8 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
           >
             profile.yaml
           </a>{' '}
-          (with an embedded fallback), while Copy Prompt and Gemini copy the complete 1:1{' '}
-          <code className="text-xs">profile.yaml</code> straight to your clipboard.
+          (copied straight to your clipboard, with live URL pre-filled for ChatGPT and Claude).
         </p>
-
-        <pre
-          className="m-0 p-4 rounded-lg text-xs leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-y-auto text-base-content/90 bg-base-300/60 border border-base-content/10"
-        >
-          {urlPrompt}
-        </pre>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
           <button
@@ -172,6 +121,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             href={chatGptUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleOpenAssistant('ChatGPT')}
             aria-label="Open prompt in ChatGPT"
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-base-content hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={{
@@ -189,6 +139,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             href={claudeUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleOpenAssistant('Claude')}
             aria-label="Open prompt in Claude"
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-base-content hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={{
@@ -206,7 +157,7 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             href={geminiUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={handleOpenGemini}
+            onClick={handleOpenAssistant('Gemini')}
             aria-label="Copy full profile.yaml prompt and open Gemini"
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-base-content hover:opacity-85 transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             style={{
@@ -229,12 +180,28 @@ export default function RecruiterFitPrompt({ profileData }: RecruiterFitPromptPr
             </svg>
             <span>Open in Gemini</span>
           </a>
+
+          <button
+            type="button"
+            onClick={() => setShowPreview((prev) => !prev)}
+            aria-expanded={showPreview}
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-base-content/75 hover:text-base-content transition-colors duration-150 cursor-pointer bg-transparent border-0 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {showPreview ? 'Hide prompt' : 'Preview prompt'}
+          </button>
         </div>
 
-        {geminiHint && (
+        {showPreview && (
+          <pre
+            className="m-0 p-4 rounded-lg text-xs leading-relaxed whitespace-pre-wrap break-words max-h-64 overflow-y-auto text-base-content/90 bg-base-300/60 border border-base-content/10"
+          >
+            {fullYamlPrompt}
+          </pre>
+        )}
+
+        {clipboardHint && (
           <p className="m-0 text-xs" style={{ color: 'var(--p-ink-muted)' }}>
-            Full 1:1 profile.yaml prompt copied to clipboard — paste it in Gemini and add your job
-            description.
+            {clipboardHint}
           </p>
         )}
       </div>

@@ -93,6 +93,11 @@ export interface SkillIconItem {
   icon_url?: string
 }
 
+export interface LanguageItem {
+  language: string
+  proficiency: string
+}
+
 export interface ProfileData {
   schema_version: number
   last_updated: string
@@ -108,4 +113,5 @@ export interface ProfileData {
     engineering?: string[]
     tools?: string[]
   }
+  languages?: LanguageItem[]
 }
